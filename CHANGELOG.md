@@ -1,5 +1,14 @@
 ## 0.6.0-beta.2 — UI and security polish
 
+## 0.6.0-beta.3 (development build)
+
+- Rename the app to Spese; retain the Android application ID.
+- Introduce SQLCipher encrypted storage and an Android Keystore-wrapped random database key.
+- Rebuild Settings as searchable categories; separate backup, export, currency and app-lock tools.
+- Block opening the legacy plaintext database; clean installation or explicit app storage reset is required.
+- Add an Android instrumentation test for encrypted database round-trip, header and wrong-key rejection.
+
+
 - Subtle 180 ms panel transitions and PIN verification progress indicator; unchanged cryptographic parameters.
 - Ignore authentication callbacks from a previous stopped activity; keep lock boundary immediate.
 - Expanded English/Italian localization, widget labels and targeted lint cleanup.

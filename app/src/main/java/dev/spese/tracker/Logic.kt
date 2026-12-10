@@ -7,6 +7,8 @@ import android.provider.Telephony
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.room.withTransaction
 
 object Categorizer {
@@ -96,7 +98,7 @@ object Ingest {
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
-        if (Prefs.senders(context).isEmpty()) return
+        if (Prefs.senders(context).isEmpty() || EncryptedStorage.legacyPresent(context)) return
         val msgs = try { Telephony.Sms.Intents.getMessagesFromIntent(intent) } catch (_: RuntimeException) { return }
         val first = msgs.firstOrNull() ?: return
         val sender = first.originatingAddress ?: return
@@ -104,7 +106,9 @@ class SmsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                Ingest.handle(context.applicationContext, sender, body, System.currentTimeMillis(), first.timestampMillis)
+                val app = context.applicationContext as SpeseApp
+                val state = withTimeoutOrNull(5_000) { app.storage.first { it != StorageState.LOADING } }
+                if (state == StorageState.READY) Ingest.handle(app, sender, body, System.currentTimeMillis(), first.timestampMillis)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { /* Nessun contenuto SMS nei log. */ } finally {
                 pending.finish()

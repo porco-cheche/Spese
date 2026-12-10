@@ -12,4 +12,4 @@ Provide the affected version, Android version, impact, and minimal reproduction 
 
 ## Threat model and release gates
 
-App lock is an interface access control, not full database encryption. XLSX and CSV are plaintext exports. Encrypted backups provide authenticated encryption, not recovery of a lost password. Device compromise, launcher cache, SMS sender spoofing and online lookup disclosure remain risks. See `docs/RELEASE_0.6.0.md` for the release gates. Do not treat passing unit tests or a dependency update bot as a security audit.
+App lock is an interface access control, separate from the SQLCipher-encrypted local database. The database key is wrapped by Android Keystore and is available to background application code. XLSX and CSV are plaintext exports. Encrypted backups provide authenticated encryption, not recovery of a lost password. Device compromise, launcher cache, SMS sender spoofing and online lookup disclosure remain risks. See `docs/RELEASE_0.6.0.md` for the release gates. Do not treat passing unit tests or a dependency update bot as a security audit.

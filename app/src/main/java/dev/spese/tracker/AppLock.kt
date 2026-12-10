@@ -28,7 +28,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
 
-/** UI access control, not database encryption. Keystore key is non-exportable. */
+/** UI access control, separate from database encryption. Keystore key is non-exportable. */
 object AppLock {
     private const val alias = "spese_pin_verifier_v1"
     private fun prefs(c: Context) = c.getSharedPreferences("app_lock_v1", Context.MODE_PRIVATE)

@@ -36,6 +36,7 @@ private data class DataRequest(val action:DataAction,val uri:Uri,val names:Boole
 
 /** Separate, non-exported activity: authenticate before selecting a destination and again before writing/restore. */
 class DataToolsActivity : FragmentActivity() {
+    private val section by lazy { intent.getStringExtra("section") ?: "all" }
     private var unlocked by mutableStateOf(false)
     private var active by mutableStateOf(false)
     private var securityAction by mutableStateOf("")
@@ -69,7 +70,9 @@ class DataToolsActivity : FragmentActivity() {
         setContent {
             val dark=when(Prefs.theme(this)){"Light"->false;"Dark"->true;else->isSystemInDarkTheme()}
             SpeseTheme(dark,Prefs.dynamic(this)){Surface(Modifier.fillMaxSize()){
-                if(!unlocked) LockScreen(this){if(active)unlocked=true}
+                val storage by (application as SpeseApp).storage.collectAsState()
+                if(storage != StorageState.READY) StorageGate(storage)
+                else if(!unlocked) LockScreen(this){if(active)unlocked=true}
                 else Tools()
             }}
         }
@@ -82,7 +85,7 @@ class DataToolsActivity : FragmentActivity() {
         val intent=when(action){
             DataAction.RESTORE->Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*";putExtra(Intent.EXTRA_LOCAL_ONLY,true)}
             DataAction.FOLDER->Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply{addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);putExtra(Intent.EXTRA_LOCAL_ONLY,true)}
-            else->Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);putExtra(Intent.EXTRA_LOCAL_ONLY,true);type=when(action){DataAction.XLSX->"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";DataAction.CSV->"text/csv";else->"application/octet-stream"};putExtra(Intent.EXTRA_TITLE,"SpeseTracker-${LocalDate.now()}."+when(action){DataAction.XLSX->"xlsx";DataAction.CSV->"csv";else->"stbackup"})}
+            else->Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);putExtra(Intent.EXTRA_LOCAL_ONLY,true);type=when(action){DataAction.XLSX->"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";DataAction.CSV->"text/csv";else->"application/octet-stream"};putExtra(Intent.EXTRA_TITLE,"Spese-${LocalDate.now()}."+when(action){DataAction.XLSX->"xlsx";DataAction.CSV->"csv";else->"stbackup"})}
         }
         try{picker.launch(intent)}catch(_:Exception){launched=null;android.widget.Toast.makeText(this,R.string.folder_error,android.widget.Toast.LENGTH_LONG).show()}
     }
@@ -97,18 +100,21 @@ class DataToolsActivity : FragmentActivity() {
         LaunchedEffect(securityAction) { when(securityAction){ "pin" -> pinDialog=true; "disable" -> disableDialog=true };securityAction="" }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             TextButton(onClick={finish()}){Text(stringResource(R.string.back))}
-            Text(stringResource(R.string.security_data),style=MaterialTheme.typography.headlineMedium)
+            Text(stringResource(when(section){"security"->R.string.settings_security;"general"->R.string.settings_general;"export"->R.string.export_data;"backup"->R.string.backup_restore;else->R.string.security_data}),style=MaterialTheme.typography.headlineMedium)
+            if(section == "all" || section == "security") {
             Text(stringResource(R.string.app_lock),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(if(protectionEnabled)R.string.lock_on else R.string.lock_off))
             Text(stringResource(R.string.lock_limit),style=MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled=!busy,onClick={if(protectionEnabled){securityAction="pin";unlocked=false}else pinDialog=true},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(protectionEnabled)R.string.change_pin else R.string.set_pin))}
             if(protectionEnabled)TextButton(enabled=!busy,onClick={securityAction="disable";unlocked=false}){Text(stringResource(R.string.disable_lock))}
-            HorizontalDivider()
+            }
+            if(section == "all" || section == "general") {
             Text(stringResource(R.string.currency),style=MaterialTheme.typography.titleLarge)
             CurrencyPicker(currency){ c->Prefs.setCurrency(this@DataToolsActivity,c);currency=c;Widgets.lockChanged(this@DataToolsActivity) }
             Text(stringResource(R.string.currency_help),style=MaterialTheme.typography.bodySmall)
             if(Build.VERSION.SDK_INT>=33) OutlinedButton(onClick={openLanguageSettings(this@DataToolsActivity)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.language))}
-            HorizontalDivider()
+            }
+            if(section == "all" || section == "export") {
             Text(stringResource(R.string.export_data),style=MaterialTheme.typography.titleLarge)
             SettingSwitch(stringResource(R.string.include_merchants),stringResource(R.string.export_option),names){names=it}
             SettingSwitch(stringResource(R.string.include_notes),stringResource(R.string.export_option),notes){notes=it}
@@ -116,13 +122,15 @@ class DataToolsActivity : FragmentActivity() {
             Text(stringResource(R.string.plain_warning),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
             Button(enabled=!busy,onClick={confirmPlain=DataAction.XLSX},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.export_excel))}
             OutlinedButton(enabled=!busy,onClick={confirmPlain=DataAction.CSV},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.export_csv))}
-            HorizontalDivider()
+            }
+            if(section == "all" || section == "backup") {
             Text(stringResource(R.string.backup_restore),style=MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.backup_help),style=MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled=!busy,onClick={select(DataAction.FOLDER)},modifier=Modifier.fillMaxWidth()){Text(stringResource(if(folderUri==null)R.string.choose_folder else R.string.change_folder))}
             if(folderUri!=null){Text(stringResource(R.string.folder_selected));TextButton(enabled=!busy,onClick={val old=folderUri;folderUri=null;prefs().edit().remove("uri").apply();if(old!=null)runCatching{val perm=contentResolver.persistedUriPermissions.firstOrNull{it.uri==old};if(perm!=null)contentResolver.releasePersistableUriPermission(old,(if(perm.isReadPermission)Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or (if(perm.isWritePermission)Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0))}}){Text(stringResource(R.string.forget_folder))}}
             Button(enabled=!busy,onClick={val folder=folderUri;if(folder!=null){pending=DataRequest(DataAction.BACKUP_FOLDER,folder,true,true,true);if(AppLock.enabled(this@DataToolsActivity))unlocked=false}else select(DataAction.BACKUP)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.create_backup))}
             OutlinedButton(enabled=!busy,onClick={select(DataAction.RESTORE)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.restore_backup))}
+            }
             if(busy) CircularProgressIndicator()
             if(message.isNotEmpty()) Text(message)
         }
@@ -146,7 +154,7 @@ class DataToolsActivity : FragmentActivity() {
                                 val snap=BackupData.snapshot(this@DataToolsActivity)
                                 data=when(req.action){DataAction.XLSX->BackupData.excel(snap,req.names,req.notes,req.summary);DataAction.CSV->BackupData.csv(snap,req.names,req.notes);else->{plain=BackupData.encode(snap);BackupCrypto.encrypt(plain!!,password)}}
                                 coroutineContext.ensureActive()
-                                val uri=if(req.action==DataAction.BACKUP_FOLDER){val dir=DocumentsContract.buildDocumentUriUsingTree(req.uri,DocumentsContract.getTreeDocumentId(req.uri));DocumentsContract.createDocument(contentResolver,dir,"application/octet-stream","SpeseTracker-${LocalDate.now()}-${System.currentTimeMillis()}.stbackup")?:error("Create failed")}else req.uri
+                                val uri=if(req.action==DataAction.BACKUP_FOLDER){val dir=DocumentsContract.buildDocumentUriUsingTree(req.uri,DocumentsContract.getTreeDocumentId(req.uri));DocumentsContract.createDocument(contentResolver,dir,"application/octet-stream","Spese-${LocalDate.now()}-${System.currentTimeMillis()}.stbackup")?:error("Create failed")}else req.uri
                                 contentResolver.openOutputStream(uri,"wt")?.use{it.write(data!!)}?:error("No output")
                             }
                         }
@@ -181,20 +189,4 @@ class DataToolsActivity : FragmentActivity() {
     var open by remember{mutableStateOf(false)}
     Box{OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){Text(selected+" · "+java.util.Currency.getInstance(selected).getDisplayName())};DropdownMenu(expanded=open,onDismissRequest={open=false}){LedgerCurrency.supported.forEach{code->DropdownMenuItem(text={Text(code+" · "+java.util.Currency.getInstance(code).getDisplayName())},onClick={change(code);open=false})}}}
 }
-private fun openLanguageSettings(c:Context){if(Build.VERSION.SDK_INT>=33)runCatching{c.startActivity(Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,Uri.parse("package:${c.packageName}")))}}
-
-@Composable fun WelcomeScreen(activity:FragmentActivity,done:()->Unit){
-    var code by remember{mutableStateOf(Prefs.currency(activity))}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Text("SpeseTracker",style=MaterialTheme.typography.headlineLarge)
-        Text(stringResource(R.string.welcome),style=MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.welcome_help))
-        if(Build.VERSION.SDK_INT>=33)OutlinedButton(onClick={openLanguageSettings(activity)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.language))}
-        Text(stringResource(R.string.currency),style=MaterialTheme.typography.titleLarge)
-        CurrencyPicker(code){code=it;Prefs.setCurrency(activity,it)}
-        Text(stringResource(R.string.currency_help),style=MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick={activity.startActivity(Intent(activity,DataToolsActivity::class.java))},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.security_data))}
-        Text(stringResource(R.string.welcome_privacy),style=MaterialTheme.typography.bodySmall)
-        Button(onClick={done()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.continue_label))}
-    }
-}
+internal fun openLanguageSettings(c:Context){if(Build.VERSION.SDK_INT>=33)runCatching{c.startActivity(Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,Uri.parse("package:${c.packageName}")))}}

@@ -57,7 +57,7 @@ object Widgets {
     fun action(ctx: Context, id: Int, slot: Int, action: String): PendingIntent = PendingIntent.getActivity(ctx, id * 4 + slot,
         Intent(ctx, MainActivity::class.java).setAction("dev.spese.tracker.$action").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     suspend fun render(ctx: Context) {
-        synchronized(privacyLock) { if(AppLock.enabled(ctx)) { redactImmediately(ctx); return } }
+        synchronized(privacyLock) { if(AppLock.enabled(ctx) || (ctx.applicationContext as SpeseApp).storage.value != StorageState.READY) { redactImmediately(ctx); return } }
         val manager = AppWidgetManager.getInstance(ctx)
         val db = (ctx.applicationContext as SpeseApp).db
         val code = Prefs.currency(ctx)

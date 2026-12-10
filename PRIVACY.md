@@ -6,7 +6,7 @@ This document describes what version 0.6.0 beta candidate does with your data. T
 
 - **SMS**: the app only reads messages from the senders you entered in the settings. From each payment SMS it stores amount, merchant, date and category. **It does not store the SMS text**; it only keeps a deduplication key (SHA-256) so the same message is not imported twice.
 - **Cash expenses, notes, custom categories, wallet and budget**: entered by you and stored on the phone.
-- Everything lives in a database on the device, **not encrypted at application level**. The optional app lock gates the user interface. It does not prevent extraction from a rooted or compromised device.
+- Transaction records, learned rules, custom categories and cash entries are stored in a local SQLCipher database (AES-256). A random per-install passphrase is wrapped using Android Keystore and stored only in authenticated encrypted form. The optional app lock gates the user interface independently; background SMS import can still use the key. Preferences and exports are not all encrypted by SQLCipher. This does not guarantee protection on a rooted or compromised device.
 
 ## Network
 
@@ -28,6 +28,6 @@ This document describes what version 0.6.0 beta candidate does with your data. T
 
 - Screenshots and the recent-apps preview are blocked by default (`FLAG_SECURE`); you can turn the protection off in the settings.
 - Widgets hide amounts and names by default. With app lock enabled all widgets are redacted regardless of lock session. Your phone's launcher may still keep older widget previews.
-- App PIN verification is salted PBKDF2 plus a non-exportable Keystore HMAC key. PIN failures are rate limited. Strong biometric authentication uses AndroidX; no biometric data is stored by SpeseTracker.
+- App PIN verification is salted PBKDF2 plus a non-exportable Keystore HMAC key. PIN failures are rate limited. Strong biometric authentication uses AndroidX; no biometric data is stored by Spese.
 
 For residual risks and known limits see [docs/TECHNICAL_NOTES.md](docs/TECHNICAL_NOTES.md) and [docs/RELEASE_0.6.0.md](docs/RELEASE_0.6.0.md).
