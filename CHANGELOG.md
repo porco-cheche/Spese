@@ -1,3 +1,13 @@
+## 0.6.0 — Security & Internationalization (beta candidate)
+
+- Native XLSX export and hardened CSV export, optional merchant names and notes.
+- Password-encrypted portable logical backups and empty-database restore.
+- App PIN, optional strong biometric unlock, immediate background lock and widget redaction.
+- First-launch setup, currency-specific ledgers, partial English/Italian localization.
+- Room v3 to v4 migration; all previous amounts remain EUR.
+- Experimental English EUR SMS parsing; CI lint and checksums, security policy and dependency update configuration.
+- Pending: native Excel password encryption, SQLCipher, full localization and Android device validation.
+
 # Changelog
 
 Full notes for each version are in [docs/](docs/).

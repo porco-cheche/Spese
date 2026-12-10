@@ -25,7 +25,8 @@ data class Expense(
     @ColumnInfo(defaultValue = "0") val merchantLocked: Boolean = false,
     @ColumnInfo(defaultValue = "0") val lookupEligible: Boolean = false,
     @ColumnInfo(defaultValue = "''") val note: String = "",
-    @ColumnInfo(defaultValue = "0") val manualEdited: Boolean = false
+    @ColumnInfo(defaultValue = "0") val manualEdited: Boolean = false,
+    @ColumnInfo(defaultValue = "'EUR'") val currency: String = "EUR"
 )
 
 /** Learned from the user's corrections: merchant -> category. */
@@ -36,13 +37,25 @@ data class MerchantRule(@PrimaryKey val merchant: String, val category: String)
 data class CustomCategory(@PrimaryKey val name: String, val color: Long, val glyph: String)
 
 @Entity(tableName = "cash_entries")
-data class CashEntry(@PrimaryKey(autoGenerate = true) val id: Long = 0, val amountCents: Long, val timestamp: Long, val label: String, @ColumnInfo(defaultValue = "0") val initial: Boolean = false)
+data class CashEntry(@PrimaryKey(autoGenerate = true) val id: Long = 0, val amountCents: Long, val timestamp: Long, val label: String, @ColumnInfo(defaultValue = "0") val initial: Boolean = false, @ColumnInfo(defaultValue = "'EUR'") val currency: String = "EUR")
 
 @Dao
 interface ExpenseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(e: Expense): Long // -1 if duplicate
 
+    @Query("SELECT * FROM merchant_rules ORDER BY merchant")
+    suspend fun rulesSnapshot(): List<MerchantRule>
+    @Query("SELECT * FROM custom_categories ORDER BY name")
+    suspend fun categoriesSnapshot(): List<CustomCategory>
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreExpenses(items: List<Expense>)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreRules(items: List<MerchantRule>)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreCategories(items: List<CustomCategory>)
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun restoreCash(items: List<CashEntry>)
     @Query("SELECT * FROM expenses ORDER BY timestamp DESC")
     fun all(): Flow<List<Expense>>
 
@@ -64,13 +77,13 @@ interface ExpenseDao {
     fun cashEntries(): Flow<List<CashEntry>>
     @Query("SELECT * FROM cash_entries ORDER BY timestamp DESC, id DESC")
     suspend fun cashSnapshot(): List<CashEntry>
-    @Query("SELECT EXISTS(SELECT 1 FROM cash_entries WHERE initial = 1)")
-    suspend fun walletInitialized(): Boolean
+    @Query("SELECT EXISTS(SELECT 1 FROM cash_entries WHERE initial = 1 AND currency = :currency)")
+    suspend fun walletInitialized(currency: String): Boolean
     @Insert
     suspend fun addCash(e: CashEntry)
     @Transaction
     suspend fun recordCash(e: CashEntry) {
-        if (e.initial == walletInitialized()) return
+        if (e.initial == walletInitialized(e.currency)) return
         addCash(e)
     }
     @Delete
@@ -146,7 +159,7 @@ interface ExpenseDao {
     suspend fun lastCash(): Long?
 }
 
-@Database(entities = [Expense::class, MerchantRule::class, CustomCategory::class, CashEntry::class], version = 3, exportSchema = false)
+@Database(entities = [Expense::class, MerchantRule::class, CustomCategory::class, CashEntry::class], version = 4, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun dao(): ExpenseDao
 }
@@ -166,10 +179,16 @@ class SpeseApp : Application() {
             db.execSQL("CREATE TABLE IF NOT EXISTS custom_categories (name TEXT NOT NULL PRIMARY KEY, color INTEGER NOT NULL, glyph TEXT NOT NULL)")
             db.execSQL("CREATE TABLE IF NOT EXISTS cash_entries (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, amountCents INTEGER NOT NULL, timestamp INTEGER NOT NULL, label TEXT NOT NULL, initial INTEGER NOT NULL DEFAULT 0)")
         }
+    }, object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE expenses ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'")
+            db.execSQL("ALTER TABLE cash_entries ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'")
+        }
     }).build() }
 
     override fun onCreate() {
         super.onCreate()
+        LedgerCurrency.selected = Prefs.currency(this)
         if (Prefs.remindersOn(this)) Reminders.scheduleNext(this, ExistingWorkPolicy.KEEP)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             db.invalidationTracker.addObserver(object : InvalidationTracker.Observer("expenses", "cash_entries") {
@@ -210,12 +229,21 @@ object Prefs {
         sendersRaw(c).split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }.take(50)
     fun setSenders(c: Context, v: String) = sp(c).edit().putString("senders", v).apply()
 
-    fun budgetCents(c: Context): Long = sp(c).getLong("budget", 0L)
-    fun setBudgetCents(c: Context, v: Long) = sp(c).edit().putLong("budget", v).apply()
+    fun currency(c: Context): String = sp(c).getString("ledger_currency", "EUR")?.takeIf(LedgerCurrency::valid) ?: "EUR"
+    fun setCurrency(c: Context, code: String) { require(LedgerCurrency.valid(code)); check(sp(c).edit().putString("ledger_currency", code).commit()); LedgerCurrency.selected = code }
+    fun budgetCents(c: Context, code: String = currency(c)): Long = sp(c).getLong(if(code == "EUR") "budget" else "budget_$code", 0L)
+    fun setBudgetCents(c: Context, v: Long) = sp(c).edit().putLong(if(currency(c)=="EUR") "budget" else "budget_${currency(c)}", v).apply()
+    fun restoreBudgets(c: Context, budgets: Map<String,Long>): Boolean {
+        val editor = sp(c).edit()
+        for ((code,value) in budgets) if (budgetCents(c, code) == 0L) editor.putLong(if(code == "EUR") "budget" else "budget_$code",value)
+        return editor.commit()
+    }
+    fun onboardingDone(c: Context) = sp(c).getBoolean("onboarding_v6", false)
+    fun finishOnboarding(c: Context) { sp(c).edit().putBoolean("onboarding_v6", true).commit() }
 
     fun remindersOn(c: Context): Boolean = sp(c).getBoolean("reminders", false)
     fun setRemindersOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("reminders", v).apply()
 }
 
-fun possibleDuplicate(manual: Expense, sms: Expense): Boolean = !manual.isCash && !sms.isCash && manual.smsKey == null && sms.smsKey != null &&
+fun possibleDuplicate(manual: Expense, sms: Expense): Boolean = manual.currency == sms.currency && !manual.isCash && !sms.isCash && manual.smsKey == null && sms.smsKey != null &&
     duplicateFields(manual.amountCents, sms.amountCents, manual.merchant, sms.merchant, manual.timestamp, sms.timestamp)

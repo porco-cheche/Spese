@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,14 +23,19 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Test e build debug
-        run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - name: Test, lint and build debug
+        run: gradle testDebugUnitTest lintDebug assembleDebug --no-daemon
 
-      - name: Controlli sulle migrazioni SQLite
+      - name: SQLite migration checks
         run: python3 tools/migration_check.py
 
-      - name: Salva l'APK di debug
+      - name: SHA-256 checksums
+        run: cd app/build/outputs/apk/debug && sha256sum *.apk > SHA256SUMS
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: spese-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/SHA256SUMS
