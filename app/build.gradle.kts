@@ -13,9 +13,11 @@ android {
         applicationId = "dev.spese.tracker"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.6.0-beta.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 8
+        versionName = "0.6.0-beta.3"
     }
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -34,11 +36,14 @@ dependencies {
     implementation("androidx.compose.animation:animation-core")
     implementation("androidx.compose.material3:material3")
 
+    implementation("net.zetetic:sqlcipher-android:4.12.0")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
 }

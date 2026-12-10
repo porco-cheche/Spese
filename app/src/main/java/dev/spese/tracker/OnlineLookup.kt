@@ -48,7 +48,7 @@ object OnlineLookup {
         connection.readTimeout = 5000
         connection.useCaches = false
         connection.setRequestProperty("Accept", "application/json")
-        connection.setRequestProperty("User-Agent", "SpeseTracker/0.4.0 (Android personal expense tracker; user-initiated merchant lookup)")
+        connection.setRequestProperty("User-Agent", "Spese/0.6.0-beta.3 (Android personal expense tracker; user-initiated merchant lookup)")
         headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
         try {
             synchronized(lock) {

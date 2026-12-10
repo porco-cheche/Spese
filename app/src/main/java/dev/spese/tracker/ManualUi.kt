@@ -114,7 +114,7 @@ fun CustomCategoryDialog(existing: CustomCategory?, categories: List<String>, on
 fun DemoScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val fake = remember { listOf(Expense(1, 170, "TRENITALIA", "Trasporti", false, 0), Expense(2, 519, "UNICOOP", "Spesa", false, 0), Expense(3, 1250, "PRANZO", "Ristoranti", true, 0), Expense(4, 690, "AMAZON", "Shopping", false, 0)) }
-    Scaffold(topBar = { TopAppBar(title = { Text("SpeseTracker · Demo") }, actions = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.ui_exit_f83b6f)) } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Spese · Demo") }, actions = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.ui_exit_f83b6f)) } }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(androidx.compose.ui.res.stringResource(R.string.ui_demo_data_no_access_to_the_real_data_1a5548), color = MaterialTheme.colorScheme.primary)
             MonthlyCard(androidx.compose.ui.res.stringResource(R.string.demo_month), fake.sumOf { it.amountCents }, 75000, fake.size)

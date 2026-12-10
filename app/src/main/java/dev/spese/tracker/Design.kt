@@ -104,6 +104,12 @@ fun Glyph(kind: String, tint: Color, modifier: Modifier = Modifier, description:
             "left" -> path(15f to 5f,8f to 12f,15f to 19f)
             "right" -> path(9f to 5f,16f to 12f,9f to 19f)
             "shield" -> { path(12f to 3f,20f to 6f,19f to 15f,12f to 21f,5f to 15f,4f to 6f,close=true); path(8f to 12f,11f to 15f,16f to 9f) }
+            "palette" -> { circle(12f,12f,9f); listOf(8f to 8f,15f to 7f,17f to 13f,8f to 15f).forEach { (x,y) -> circle(x,y,1f) } }
+            "wallet" -> { rect(3f,6f,18f,13f); rect(14f,10f,7f,5f); circle(17f,12.5f,.5f) }
+            "backup" -> { rect(4f,5f,16f,14f); line(4f,10f,20f,10f); path(9f to 14f,12f to 11f,15f to 14f); line(12f,11f,12f,17f) }
+            "bell" -> { path(4f to 17f,6f to 14f,6f to 9f,8f to 5f,12f to 4f,16f to 5f,18f to 9f,18f to 14f,20f to 17f,close=true); line(10f,20f,14f,20f) }
+            "lock" -> { rect(5f,10f,14f,10f); path(8f to 10f,8f to 5f,12f to 3f,16f to 5f,16f to 10f); line(12f,14f,12f,17f) }
+            "info" -> { circle(12f,12f,9f); circle(12f,7f,.5f); line(12f,11f,12f,17f) }
             "add" -> { line(12f,5f,12f,19f); line(5f,12f,19f,12f) }
             "menu" -> { listOf(5f,12f,19f).forEach { drawCircle(tint,1.6f*u,p(12f,it)) } }
             else -> { rect(4f,4f,6f,6f); rect(14f,4f,6f,6f); rect(4f,14f,6f,6f); rect(14f,14f,6f,6f) }
@@ -268,16 +274,20 @@ fun PaymentBreakdown(expenses: List<Expense>) {
 }
 
 @Composable
-fun BudgetPanel(budget: Long, reminders: Boolean, onSave: (Long) -> Unit, onReminders: (Boolean) -> Unit) {
+fun BudgetPanel(budget: Long, onSave: (Long) -> Unit) {
     var value by androidx.compose.runtime.remember(budget) { androidx.compose.runtime.mutableStateOf(if (budget == 0L) "" else java.math.BigDecimal.valueOf(budget, 2).toPlainString().replace('.', ',')) }
     val parsed = if (value.isBlank()) 0L else SmsParser.toCents(value)
     SettingsPanel {
         OutlinedTextField(value, { value = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.budget_currency, LedgerCurrency.selected)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), supportingText = { Text(androidx.compose.ui.res.stringResource(R.string.ui_leave_empty_to_turn_it_off_1cac9a)) }, isError = parsed == null || parsed < 0)
         Button(enabled = parsed != null && parsed >= 0, onClick = { parsed?.let(onSave) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_save_budget_b5217c)) }
-        HorizontalDivider()
+
+    }
+}
+
+@Composable
+fun ReminderSetting(reminders: Boolean, onReminders: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_cash_reminders_629cc7), fontWeight = FontWeight.Medium); Text(androidx.compose.ui.res.stringResource(R.string.ui_1_30_pm_and_8_30_pm_approximate_time_3f9b23), style = MaterialTheme.typography.bodySmall) }
             Switch(checked = reminders, onCheckedChange = onReminders)
         }
-    }
 }

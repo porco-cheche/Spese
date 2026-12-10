@@ -7,6 +7,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.work.ExistingWorkPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -164,8 +166,13 @@ abstract class AppDb : RoomDatabase() {
     abstract fun dao(): ExpenseDao
 }
 
+enum class StorageState { LOADING, READY, LEGACY, ERROR }
+
 class SpeseApp : Application() {
-    val db by lazy { Room.databaseBuilder(this, AppDb::class.java, "spese.db").addMigrations(object : Migration(1, 2) {
+    private val mutableStorage = MutableStateFlow(StorageState.LOADING)
+    val storage = mutableStorage.asStateFlow()
+    val db by lazy { Room.databaseBuilder(this, AppDb::class.java, EncryptedStorage.name)
+        .openHelperFactory(EncryptedStorage.factory(this)).addMigrations(object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE expenses ADD COLUMN categoryLocked INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE expenses ADD COLUMN merchantLocked INTEGER NOT NULL DEFAULT 0")
@@ -189,11 +196,26 @@ class SpeseApp : Application() {
     override fun onCreate() {
         super.onCreate()
         LedgerCurrency.selected = Prefs.currency(this)
-        if (Prefs.remindersOn(this)) Reminders.scheduleNext(this, ExistingWorkPolicy.KEEP)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            db.invalidationTracker.addObserver(object : InvalidationTracker.Observer("expenses", "cash_entries") {
-                override fun onInvalidated(tables: Set<String>) { Widgets.refresh(this@SpeseApp) }
-            })
+            if (EncryptedStorage.legacyPresent(this@SpeseApp)) {
+                mutableStorage.value = StorageState.LEGACY
+                Widgets.refresh(this@SpeseApp)
+                return@launch
+            }
+            try {
+                // Open and verify on IO before exposing any financial UI.
+                db.openHelper.writableDatabase.query("PRAGMA cipher_version").use {
+                    check(it.moveToFirst() && !it.getString(0).isNullOrBlank())
+                }
+                db.invalidationTracker.addObserver(object : InvalidationTracker.Observer("expenses", "cash_entries") {
+                    override fun onInvalidated(tables: Set<String>) { Widgets.refresh(this@SpeseApp) }
+                })
+                mutableStorage.value = StorageState.READY
+                if (Prefs.remindersOn(this@SpeseApp)) Reminders.scheduleNext(this@SpeseApp, ExistingWorkPolicy.KEEP)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { mutableStorage.value = StorageState.ERROR }
+            catch (_: LinkageError) { mutableStorage.value = StorageState.ERROR }
+            Widgets.refresh(this@SpeseApp)
         }
     }
 }

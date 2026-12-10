@@ -105,8 +105,10 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
+                val storage by (application as SpeseApp).storage.collectAsState()
                 Surface(Modifier.fillMaxSize()) {
-                    if (!unlocked) LockScreen(this) { if (foreground) { unlocked = true; demo = false; OnlineLookup.setForeground(true) } }
+                    if (storage != StorageState.READY) StorageGate(storage)
+                    else if (!unlocked) LockScreen(this) { if (foreground) { unlocked = true; demo = false; OnlineLookup.setForeground(true) } }
                     else if (onboarding) WelcomeScreen(this) { Prefs.finishOnboarding(this); onboarding=false; sessionVersion++; Widgets.refresh(this) }
                     else if (demo) DemoScreen { if(secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE); demo = false }
                     else key(sessionVersion) { Screen(foreground, theme, dynamic, secure, onTheme = { theme = it; Prefs.setTheme(this, it); Widgets.refresh(this) }, onDynamic = { dynamic = it; Prefs.setOption(this, "dynamic", it); Widgets.refresh(this) }, onSecure = { secure = it; Prefs.setOption(this, "secure", it) }, onDemo = { demo = true }, widgetAction = widgetAction, actionVersion = actionVersion, consumeAction = { widgetAction = "" }) }
@@ -147,6 +149,9 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
     val all = allCurrencies.filter { it.currency == activeCurrency }
     var pageName by rememberSaveable { mutableStateOf(Page.HOME.name) }
     val page = Page.valueOf(pageName)
+    var settingsSectionName by rememberSaveable { mutableStateOf(SettingsSection.ROOT.name) }
+    val settingsSection = SettingsSection.valueOf(settingsSectionName)
+    var settingsSearch by rememberSaveable { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var initialCash by remember { mutableStateOf(true) }
     val custom by remember { dao.customCategories() }.collectAsState(initial = emptyList())
@@ -193,7 +198,10 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
         }
         consumeAction()
     }
-    BackHandler(page != Page.HOME) { pageName = Page.HOME.name }
+    BackHandler(page != Page.HOME) {
+        if (page == Page.SETTINGS && settingsSection != SettingsSection.ROOT) settingsSectionName = SettingsSection.ROOT.name
+        else pageName = Page.HOME.name
+    }
 
     fun message(text: String) { scope.launch { snack.showSnackbar(text) } }
     fun importSms(reanalyze: Boolean = false) {
@@ -294,7 +302,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 Page.entries.forEach { tab ->
-                    NavigationBarItem(selected = tab == page, onClick = { pageName = tab.name },
+                    NavigationBarItem(selected = tab == page, onClick = { if (tab == Page.SETTINGS) { settingsSectionName = SettingsSection.ROOT.name; settingsSearch = "" }; pageName = tab.name },
                         icon = { Glyph(tab.glyph, if (tab == page) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) },
                         label = { Text(pageText(tab.label), maxLines = 1) })
                 }
@@ -306,7 +314,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                 text = { Text(androidx.compose.ui.res.stringResource(R.string.ui_new_expense_4bb4ad), fontWeight = FontWeight.SemiBold) }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         }
     ) { pad ->
-        key(pageName) {
+        key(pageName, if (page == Page.SETTINGS) settingsSectionName else "") {
             // Animate only the incoming panel, not the authentication boundary or outgoing controls.
             val entrance = remember { Animatable(0f) }
             LaunchedEffect(Unit) { entrance.animateTo(1f, tween(durationMillis = 180, easing = FastOutSlowInEasing)) }
@@ -379,7 +387,29 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_payment_method_0e55fb)) }
                         item { PaymentBreakdown(statMonth) }
                     }
-                    Page.SETTINGS -> {
+                    Page.SETTINGS -> when (settingsSection) {
+                        SettingsSection.ROOT -> item { SettingsMenu(settingsSearch, { settingsSearch = it }, { settingsSectionName = it.name }) }
+                        else -> {
+                            item { SettingsSectionHeader(settingsSection) { settingsSectionName = SettingsSection.ROOT.name } }
+                            when (settingsSection) {
+                                SettingsSection.GENERAL -> item { SettingsPanel {
+                                    Text(androidx.compose.ui.res.stringResource(R.string.currency), style = MaterialTheme.typography.titleMedium)
+                                    Text(activeCurrency)
+                                    SettingsToolButton(R.string.settings_general_manage, "general")
+                                } }
+                                SettingsSection.APPEARANCE -> {
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_appearance_41def7)) }
+                        item { SettingsPanel {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("System", "Light", "Dark").forEach { t -> FilterChip(selected = theme == t, onClick = { onTheme(t) }, label = { Text(themeLabel(t)) }) } }
+                            SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_material_you_colors_57184f), androidx.compose.ui.res.stringResource(R.string.ui_android_12_and_later_fa30aa), dynamic, onDynamic)
+                        } }
+                                }
+                                SettingsSection.SECURITY -> item { SettingsPanel {
+                                    SecurityOverview(AppLock.enabled(ctx))
+                                    SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_screen_protection_3fe56b), androidx.compose.ui.res.stringResource(R.string.ui_block_screenshots_and_screen_recordi_ea9b8a), secure) { if(it) onSecure(true) else secureWarning = true }
+                                    SettingsToolButton(R.string.settings_manage_lock, "security")
+                                } }
+                                SettingsSection.TRANSACTIONS -> {
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_bank_sms_7bb97c), androidx.compose.ui.res.stringResource(R.string.local_sms)) }
                         item { SettingsPanel {
                             OutlinedTextField(senders, { senders = it.take(500) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_authorized_senders_212e4d)) }, modifier = Modifier.fillMaxWidth(), supportingText = { Text(androidx.compose.ui.res.stringResource(R.string.ui_separate_exact_sender_names_with_com_bac761)) })
@@ -393,14 +423,6 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                             }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(if(busy) R.string.importing_sms else R.string.import_sms_90)) }
                             Text(androidx.compose.ui.res.stringResource(R.string.ui_a_sender_name_does_not_prove_a_messa_7a3cec), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } }
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_budget_and_reminders_85baef)) }
-                        item { BudgetPanel(budget, reminders, onSave = { value -> Prefs.setBudgetCents(ctx, value); budget = value; Widgets.refresh(ctx); message(ctx.getString(R.string.msg_budget_saved)) }, onReminders = { enabled ->
-                            reminders = enabled; Prefs.setRemindersOn(ctx, enabled)
-                            if (enabled) {
-                                Reminders.scheduleNext(ctx, ExistingWorkPolicy.REPLACE)
-                                if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else Reminders.cancel(ctx)
-                        }) }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_automatic_categories_a43f0e), androidx.compose.ui.res.stringResource(R.string.recognition_device)) }
                         item { SettingsPanel {
                             Text(androidx.compose.ui.res.stringResource(R.string.local_rule_count, OfflineCategories.ruleCount), fontWeight = FontWeight.SemiBold)
@@ -425,29 +447,48 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                             val otherCount = all.count { it.category == "Altro" }
                             OutlinedButton(enabled = otherCount > 0, onClick = { query = ""; filter = "All"; categoryFilter = "Altro"; pageName = Page.MOVEMENTS.name }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.review_other, otherCount)) }
                         } }
+                                }
+                                SettingsSection.BUDGET -> {
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.settings_budget)) }
+                        item { BudgetPanel(budget, onSave = { value -> Prefs.setBudgetCents(ctx, value); budget = value; Widgets.refresh(ctx); message(ctx.getString(R.string.msg_budget_saved)) }) }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_custom_categories_b79e37)) }
                         item { SettingsPanel {
                             custom.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically) { CategoryIcon(c.name, true); Text(c.name, Modifier.weight(1f).padding(start = 8.dp)); TextButton(onClick = { editCustom = c; categoryDialog = true }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_edit_530164)) } } }
                             OutlinedButton(onClick = { editCustom = null; categoryDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_new_category_f41ff0)) }
                         } }
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_appearance_41def7)) }
-                        item { SettingsPanel {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("System", "Light", "Dark").forEach { t -> FilterChip(selected = theme == t, onClick = { onTheme(t) }, label = { Text(themeLabel(t)) }) } }
-                            SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_material_you_colors_57184f), androidx.compose.ui.res.stringResource(R.string.ui_android_12_and_later_fa30aa), dynamic, onDynamic)
-                        } }
+                                    item { SettingsPanel {
+                                        Text(androidx.compose.ui.res.stringResource(R.string.settings_cash_wallet), style = MaterialTheme.typography.titleMedium)
+                                        OutlinedButton(onClick = { walletDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.settings_wallet_manage)) }
+                                    } }
+                                }
+                                SettingsSection.BACKUP -> item { SettingsPanel {
+                                    Text(androidx.compose.ui.res.stringResource(R.string.settings_backup_detail))
+                                    SettingsToolButton(R.string.backup_restore, "backup")
+                                    SettingsToolButton(R.string.export_data, "export")
+                                } }
+                                SettingsSection.NOTIFICATIONS -> {
+                                    item { SettingsPanel { ReminderSetting(reminders, { enabled ->
+                            reminders = enabled; Prefs.setRemindersOn(ctx, enabled)
+                            if (enabled) {
+                                Reminders.scheduleNext(ctx, ExistingWorkPolicy.REPLACE)
+                                if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else Reminders.cancel(ctx)
+                        }) } }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_widget_privacy_442b7e)) }
                         item { SettingsPanel {
                             SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_hide_amounts_3ef4a4), androidx.compose.ui.res.stringResource(R.string.ui_also_on_the_android_home_screen_115a33), hideAmounts) { hideAmounts = it; Widgets.setPrivacy(ctx, "widget_hide_amounts", it) }
                             SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_hide_merchants_ef2d15), androidx.compose.ui.res.stringResource(R.string.ui_names_replaced_by_the_payment_method_e14364), hideMerchants) { hideMerchants = it; Widgets.setPrivacy(ctx, "widget_hide_merchants", it) }
                         } }
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_data_and_privacy_dbd531)) }
-                        item { SettingsPanel {
-                            SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_screen_protection_3fe56b), androidx.compose.ui.res.stringResource(R.string.ui_block_screenshots_and_screen_recordi_ea9b8a), secure) { if(it) onSecure(true) else secureWarning = true }
-                            OutlinedButton(enabled = !busy, onClick = { onDemo() }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_open_demo_mode_fake_data_52ab35)) }
-                            HorizontalDivider()
-                            OutlinedButton(onClick = { ctx.startActivity(Intent(ctx, DataToolsActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_security_currency_export_backup_817022)) }
-                            Text("SpeseTracker · 0.6.0-beta.2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } }
+                                }
+                                SettingsSection.PRIVACY -> item { SettingsPanel {
+                                    Text(androidx.compose.ui.res.stringResource(R.string.settings_privacy_detail))
+                                    OutlinedButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.settings_permissions)) }
+                                    OutlinedButton(enabled = !busy, onClick = onDemo, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_open_demo_mode_fake_data_52ab35)) }
+                                } }
+                                SettingsSection.ABOUT -> item { SettingsAbout() }
+                                SettingsSection.ROOT -> Unit
+                            }
+                        }
                     }
                 }
             }

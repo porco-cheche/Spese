@@ -38,6 +38,11 @@ class ReminderWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         if (!Prefs.remindersOn(ctx)) return Result.success()
+        when ((ctx as SpeseApp).storage.value) {
+            StorageState.LOADING -> return Result.retry()
+            StorageState.LEGACY, StorageState.ERROR -> return Result.failure()
+            StorageState.READY -> Unit
+        }
         // Smart reminder: stay quiet if a cash expense was logged recently.
         val last = (ctx as SpeseApp).db.dao().lastCash() ?: 0L
         if (System.currentTimeMillis() - last > 4 * 3600_000L) notify(ctx)

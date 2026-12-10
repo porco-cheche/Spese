@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="unlock_app">Sblocca SpeseTracker</string>
+  <string name="unlock_app">Sblocca Spese</string>
   <string name="use_pin">Usa il PIN dell’app</string>
   <string name="app_locked">App bloccata</string>
   <string name="app_pin">PIN dell’app</string>
@@ -13,7 +13,7 @@
   <string name="app_lock">Blocco dell’app</string>
   <string name="lock_on">Attivo · blocco quando l’app passa in background</string>
   <string name="lock_off">Disattivato</string>
-  <string name="lock_limit">Il blocco protegge l’interfaccia, non il file del database. I widget nascondono sempre i dati quando il blocco è attivo.</string>
+  <string name="lock_limit">Il blocco app protegge l’interfaccia separatamente dalla cifratura del database. I widget nascondono i dati quando il blocco è attivo.</string>
   <string name="change_pin">Modifica PIN / biometria</string>
   <string name="set_pin">Imposta PIN dell’app</string>
   <string name="disable_lock">Disattiva blocco</string>
@@ -41,7 +41,7 @@
   <string name="unencrypted">Esportazione non cifrata</string>
   <string name="continue_label">Continua</string>
   <string name="cancel">Annulla</string>
-  <string name="disable_warning">Chiunque abbia accesso al telefono sbloccato può aprire SpeseTracker.</string>
+  <string name="disable_warning">Chiunque abbia accesso al telefono sbloccato può aprire Spese.</string>
   <string name="confirm_pin">Conferma PIN</string>
   <string name="biometrics">Biometria</string>
   <string name="strong_biometrics">Usa la biometria forte del dispositivo</string>
@@ -54,7 +54,7 @@
   <string name="export_success">File salvato.</string>
   <string name="restore_failed">Ripristino fallito: password errata, file danneggiato, dati incompatibili o database non vuoto.</string>
   <string name="export_failed">Esportazione fallita. Elimina eventuali file incompleti.</string>
-  <string name="welcome">Benvenuto in SpeseTracker</string>
+  <string name="welcome">Benvenuto in Spese</string>
   <string name="welcome_help">Scegli la valuta preferita e, se vuoi, proteggi i dati. Puoi cambiare le impostazioni in seguito.</string>
   <string name="welcome_privacy">Nessun account richiesto. Puoi attivare SMS e riconoscimento online nelle impostazioni; le scelte esistenti sono conservate.</string>
   <string name="restore_budget_warning">Movimenti ripristinati. Alcune preferenze di budget non sono state salvate.</string>
@@ -109,7 +109,7 @@
   <string name="ui_merge_ea8f0d">Unisci</string>
   <string name="ui_keep_both_60c801">Mantieni entrambi</string>
   <string name="ui_turn_on_online_lookup_ad0836">Attivare la ricerca online?</string>
-  <string name="ui_spesetracker_will_send_wikidata_the__55228a">SpeseTracker invierà a Wikidata il nome dell’esercente estratto da SMS compatibili quando la categoria locale è incerta. Il nome può rivelare abitudini o informazioni personali; il provider riceve anche il tuo indirizzo IP. Importi, SMS completi e note manuali non vengono inviati. Puoi disattivare la ricerca in ogni momento.</string>
+  <string name="ui_spesetracker_will_send_wikidata_the__55228a">Spese invierà a Wikidata il nome dell’esercente estratto da SMS compatibili quando la categoria locale è incerta. Il nome può rivelare abitudini o informazioni personali; il provider riceve anche il tuo indirizzo IP. Importi, SMS completi e note manuali non vengono inviati. Puoi disattivare la ricerca in ogni momento.</string>
   <string name="ui_enable_20063a">Attiva</string>
   <string name="ui_delete_this_expense_c2a771">Eliminare questa spesa?</string>
   <string name="ui_delete_f6fdbe">Elimina</string>
@@ -243,7 +243,7 @@
   <string name="month_count">Movimenti del mese: %1$d</string>
   <string name="percent_total">%1$d%% del totale</string>
   <string name="manual_source">Manuale</string>
-  <string name="app_name">SpeseTracker</string>
+  <string name="app_name">Spese</string>
   <string name="widget_transactions">Movimenti</string>
   <string name="widget_new_expense">Nuova spesa</string>
   <string name="widget_cash">Contanti</string>
@@ -272,4 +272,41 @@
   <string name="chart_description">Grafico delle spese per categoria</string>
   <string name="previous_month_description">Mese precedente</string>
   <string name="next_month_description">Mese successivo</string>
+  <string name="settings_general">Generali</string>
+  <string name="settings_general_detail">Lingua, valuta e preferenze regionali</string>
+  <string name="settings_general_manage">Modifica valuta o lingua</string>
+  <string name="settings_appearance_detail">Tema e colori Material You</string>
+  <string name="settings_security">Sicurezza</string>
+  <string name="settings_security_detail">Archivio cifrato, PIN e biometria</string>
+  <string name="settings_manage_lock">Gestisci blocco app</string>
+  <string name="settings_transactions_detail">Importazione SMS, mittenti e riconoscimento esercenti</string>
+  <string name="settings_budget">Budget e portafoglio</string>
+  <string name="settings_budget_detail">Budget mensile, contanti e categorie</string>
+  <string name="settings_cash_wallet">Portafoglio contanti</string>
+  <string name="settings_wallet_manage">Gestisci saldo contanti</string>
+  <string name="settings_backup">Backup ed esportazione</string>
+  <string name="settings_backup_detail">Backup cifrati, Excel e CSV</string>
+  <string name="settings_notifications">Notifiche e widget</string>
+  <string name="settings_notifications_detail">Promemoria e privacy dei widget</string>
+  <string name="settings_privacy">Privacy</string>
+  <string name="settings_privacy_detail">Permessi di sistema, demo e ricerca online facoltativa in Movimenti.</string>
+  <string name="settings_permissions">Impostazioni app Android</string>
+  <string name="settings_about">Informazioni</string>
+  <string name="settings_about_detail">Versione, codice sorgente e licenze</string>
+  <string name="settings_search">Cerca nelle impostazioni</string>
+  <string name="settings_clear">Cancella</string>
+  <string name="settings_no_results">Nessuna impostazione corrispondente</string>
+  <string name="settings_source">Codice sorgente</string>
+  <string name="settings_report">Segnala un problema</string>
+  <string name="settings_sqlcipher_notice">Utilizza SQLCipher Community Edition (licenza di tipo BSD) per cifrare il database locale.</string>
+  <string name="storage_encrypted">Cifratura database attiva</string>
+  <string name="storage_scope">Database locale: SQLCipher, AES-256. Le esportazioni hanno una protezione separata.</string>
+  <string name="storage_key_status">Chiave del database protetta da Android Keystore</string>
+  <string name="storage_background_limit">Il blocco app protegge l’interfaccia; l’importazione SMS in background può ancora accedere al database cifrato. Non protegge da un dispositivo completamente compromesso.</string>
+  <string name="storage_opening">Apertura archivio cifrato…</string>
+  <string name="storage_legacy_title">Installazione pulita necessaria</string>
+  <string name="storage_legacy_detail">Questa beta non migra il vecchio database in chiaro. Per conservare i movimenti, crea un backup cifrato nella versione precedente prima di aggiornare. Poi cancella i dati dell’app o reinstallala: tutti i dati e le impostazioni locali saranno rimossi. In seguito potrai ripristinare un backup compatibile. Nessun dato è stato cancellato automaticamente.</string>
+  <string name="storage_error_title">Archivio cifrato non disponibile</string>
+  <string name="storage_error_detail">Impossibile aprire il database o la sua chiave. Non verrà generata una chiave sostitutiva per un database esistente; non esiste un ripiego in chiaro. Riavvia l’app e segnala il problema se persiste. Non cancellare i dati se non accetti di perderli.</string>
+  <string name="settings_licenses">Licenze di terze parti</string>
 </resources>
