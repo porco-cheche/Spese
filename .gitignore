@@ -1,0 +1,16 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+captures/
+local.properties
+.DS_Store
+
+# Firme e chiavi: non vanno MAI su GitHub
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
