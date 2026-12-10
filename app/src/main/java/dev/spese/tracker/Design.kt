@@ -154,10 +154,10 @@ fun MonthlyCard(month: String, total: Long, budget: Long, count: Int, historical
                             Text(budget.money(),fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyMedium)
                         }
                         LinearProgressIndicator(progress={ fraction }, modifier=Modifier.fillMaxWidth().height(8.dp), color=if(remaining<0) warning else accent, trackColor=light.copy(alpha=.15f), strokeCap=StrokeCap.Round)
-                        Text(if(remaining>=0) "${remaining.money()} left" else "Over budget by ${(-remaining).money()}",color=if(remaining>=0) light else warning,style=MaterialTheme.typography.bodySmall)
+                        Text(if(remaining>=0) androidx.compose.ui.res.stringResource(R.string.budget_left, remaining.money()) else androidx.compose.ui.res.stringResource(R.string.budget_over, (-remaining).money()),color=if(remaining>=0) light else warning,style=MaterialTheme.typography.bodySmall)
                     }
                 } else if (!historical) Text(androidx.compose.ui.res.stringResource(R.string.ui_set_a_budget_in_settings_2edee9), color=light, style=MaterialTheme.typography.bodySmall)
-                Text("$count ${if(count==1) "transaction" else "transactions"} this month", color=light, style=MaterialTheme.typography.labelMedium)
+                Text(androidx.compose.ui.res.stringResource(R.string.month_count, count), color=light, style=MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -183,7 +183,8 @@ fun CategoryCard(categories: List<Map.Entry<String, Long>>, total: Long) {
                 Text(androidx.compose.ui.res.stringResource(R.string.ui_no_expenses_to_analyze_this_month_3612a7), color=MaterialTheme.colorScheme.onSurfaceVariant, style=MaterialTheme.typography.bodyMedium)
             } else {
                 Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-                    Canvas(Modifier.size(176.dp).semantics { contentDescription="Spending by category chart" }) {
+                    val chartDescription = androidx.compose.ui.res.stringResource(R.string.chart_description)
+                    Canvas(Modifier.size(176.dp).semantics { contentDescription=chartDescription }) {
                         var start = -90f
                         val stroke=20.dp.toPx()
                         categories.forEach { entry ->
@@ -202,7 +203,7 @@ fun CategoryCard(categories: List<Map.Entry<String, Long>>, total: Long) {
                         CategoryIcon(category,true)
                         Column(Modifier.weight(1f)) {
                             Text(localizedCategory(category),style=MaterialTheme.typography.bodyMedium,fontWeight=FontWeight.Medium)
-                            Text("${(amount.toDouble()/total*100).toInt()}% of total",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(androidx.compose.ui.res.stringResource(R.string.percent_total, (amount.toDouble()/total*100).toInt()),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(amount.money(),fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyMedium)
                     }
@@ -219,7 +220,7 @@ fun ExpenseRow(expense: Expense, onClick: () -> Unit) {
             CategoryIcon(expense.category)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Text(localizedMerchant(expense.merchant).lowercase(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) }, style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                Text("${localizedCategory(expense.category)} · ${if(expense.isCash) "Cash" else "Card"} · ${if(expense.smsKey == null) "Manual" else "SMS"}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${localizedCategory(expense.category)} · ${paymentLabel(expense.isCash)} · ${if(expense.smsKey == null) androidx.compose.ui.res.stringResource(R.string.manual_source) else "SMS"}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("−${expense.amountCents.money()}",style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)
         }
@@ -246,9 +247,9 @@ fun EmptyPanel(title: String, detail: String, action: String, onAction: () -> Un
 fun MonthSelector(label: String, canPrevious: Boolean, canNext: Boolean, previous: () -> Unit, next: () -> Unit) {
     Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = previous, enabled = canPrevious) { Glyph("left", MaterialTheme.colorScheme.onSurfaceVariant, description = "Previous month") }
+            IconButton(onClick = previous, enabled = canPrevious) { Glyph("left", MaterialTheme.colorScheme.onSurfaceVariant, description = androidx.compose.ui.res.stringResource(R.string.previous_month_description)) }
             Text(label, Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = next, enabled = canNext) { Glyph("right", MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canNext) 1f else .38f), description = "Next month") }
+            IconButton(onClick = next, enabled = canNext) { Glyph("right", MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canNext) 1f else .38f), description = androidx.compose.ui.res.stringResource(R.string.next_month_description)) }
         }
     }
 }
@@ -260,7 +261,7 @@ fun PaymentBreakdown(expenses: List<Expense>) {
         if (total == 0L) Text(androidx.compose.ui.res.stringResource(R.string.ui_no_expenses_in_this_period_800725), style = MaterialTheme.typography.bodyMedium)
         else listOf("Card" to false, "Cash" to true).forEach { (label, cash) ->
             val amount = expenses.filter { it.isCash == cash }.sumOf { it.amountCents }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Text(amount.money(), fontWeight = FontWeight.SemiBold) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(filterLabel(label)); Text(amount.money(), fontWeight = FontWeight.SemiBold) }
             LinearProgressIndicator(progress = { (amount.toDouble() / total).toFloat().coerceIn(0f,1f) }, modifier = Modifier.fillMaxWidth().height(8.dp), color = if(cash) categoryColor("Trasporti") else MaterialTheme.colorScheme.primary, strokeCap = StrokeCap.Round)
         }
     }
@@ -271,7 +272,7 @@ fun BudgetPanel(budget: Long, reminders: Boolean, onSave: (Long) -> Unit, onRemi
     var value by androidx.compose.runtime.remember(budget) { androidx.compose.runtime.mutableStateOf(if (budget == 0L) "" else java.math.BigDecimal.valueOf(budget, 2).toPlainString().replace('.', ',')) }
     val parsed = if (value.isBlank()) 0L else SmsParser.toCents(value)
     SettingsPanel {
-        OutlinedTextField(value, { value = it.take(24) }, label = { Text("Monthly budget (${LedgerCurrency.selected})") }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), supportingText = { Text(androidx.compose.ui.res.stringResource(R.string.ui_leave_empty_to_turn_it_off_1cac9a)) }, isError = parsed == null || parsed < 0)
+        OutlinedTextField(value, { value = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.budget_currency, LedgerCurrency.selected)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), supportingText = { Text(androidx.compose.ui.res.stringResource(R.string.ui_leave_empty_to_turn_it_off_1cac9a)) }, isError = parsed == null || parsed < 0)
         Button(enabled = parsed != null && parsed >= 0, onClick = { parsed?.let(onSave) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_save_budget_b5217c)) }
         HorizontalDivider()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

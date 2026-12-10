@@ -1,6 +1,10 @@
 package dev.spese.tracker
 
 import android.Manifest
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -194,24 +198,24 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
     fun message(text: String) { scope.launch { snack.showSnackbar(text) } }
     fun importSms(reanalyze: Boolean = false) {
         if (busy) return
-        if (Prefs.senders(ctx).isEmpty()) { message("Save at least one bank sender first."); return }
+        if (Prefs.senders(ctx).isEmpty()) { message(ctx.getString(R.string.msg_save_at_least_one_bank_sender_first)); return }
         busy = true
         scope.launch {
             try {
                 val n = withContext(Dispatchers.IO) { Ingest.importInbox(ctx, reanalyze) }
-                message("New: ${n.added} · Merchants recovered: ${n.recovered}")
+                message(ctx.getString(R.string.import_result, n.added, n.recovered))
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { message("Import failed. Check the SMS permissions.") }
+            catch (e: Exception) { message(ctx.getString(R.string.msg_import_failed_check_the_sms_permissions)) }
             finally { busy = false }
         }
     }
     var pendingReanalysis by rememberSaveable { mutableStateOf(false) }
     val smsPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (ctx.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) importSms(pendingReanalysis)
-        else message("SMS read permission not granted")
+        else message(ctx.getString(R.string.msg_sms_read_permission_not_granted))
     }
     val notifyPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) message("Notifications not allowed")
+        if (!granted) message(ctx.getString(R.string.msg_notifications_not_allowed))
     }
     val eligibleMerchants = all.filter { !it.isCash && it.lookupEligible && !it.categoryLocked && it.category == "Altro" }
         .map { it.merchant }.distinct().sorted()
@@ -226,9 +230,9 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                 if (result.status == OnlineLookup.Status.DISABLED) break
                 if (result.status != OnlineLookup.Status.LIMIT) attempted.add(merchant)
                 lookupMessage = when (result.status) {
-                    OnlineLookup.Status.LIMIT -> "Daily limit reached (30 requests)."
-                    OnlineLookup.Status.UNAVAILABLE -> "Service unavailable. Try again manually."
-                    else -> "Wikidata lookup completed for the merchants checked."
+                    OnlineLookup.Status.LIMIT -> ctx.getString(R.string.lookup_limit)
+                    OnlineLookup.Status.UNAVAILABLE -> ctx.getString(R.string.lookup_unavailable)
+                    else -> ctx.getString(R.string.lookup_completed)
                 }
                 if (result.status == OnlineLookup.Status.LIMIT || result.status == OnlineLookup.Status.UNAVAILABLE) break
                 val category = result.category
@@ -274,7 +278,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
             onGoogle = if (existing != null && online && existing.lookupEligible && !existing.categoryLocked && existing.category == "Altro" && OnlineRules.queryFor(existing.merchant) != null) ({ editing = null; googleDialog = existing }) else null,
             onSave = { expense, learn ->
                 showAdd = false; editing = null
-                scope.launch { try { withContext(Dispatchers.IO) { dao.saveManual(expense, learn) }; Widgets.refresh(ctx); message("Expense saved") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message("Saving failed") } }
+                scope.launch { try { withContext(Dispatchers.IO) { dao.saveManual(expense, learn) }; Widgets.refresh(ctx); message(ctx.getString(R.string.msg_expense_saved)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message(ctx.getString(R.string.msg_saving_failed)) } }
             }) }
     } else Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -303,7 +307,13 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
         }
     ) { pad ->
         key(pageName) {
-            LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (page == Page.HOME || page == Page.MOVEMENTS) 96.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Animate only the incoming panel, not the authentication boundary or outgoing controls.
+            val entrance = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { entrance.animateTo(1f, tween(durationMillis = 180, easing = FastOutSlowInEasing)) }
+            LazyColumn(Modifier.fillMaxSize().padding(pad).graphicsLayer {
+                alpha = 0.65f + 0.35f * entrance.value
+                translationY = 6.dp.toPx() * (1f - entrance.value)
+            }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (page == Page.HOME || page == Page.MOVEMENTS) 96.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (page) {
                     Page.HOME -> {
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_overview_0efc2e), androidx.compose.ui.res.stringResource(R.string.ui_track_your_daily_spending_d033a6)) }
@@ -313,17 +323,17 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                             listOf(true, false).forEach { cash ->
                                 val list = thisMonth.filter { it.isCash == cash }
                                 Column(Modifier.weight(1f)) {
-                                    MetricCard(if(cash) "Cash" else "Card", list.sumOf { it.amountCents }.money(), "${list.size} payments", Modifier.fillMaxWidth())
+                                    MetricCard(paymentLabel(cash), list.sumOf { it.amountCents }.money(), androidx.compose.ui.res.stringResource(R.string.payment_count, list.size), Modifier.fillMaxWidth())
                                     TextButton(onClick = { filter = if(cash) "Cash" else "Card"; query = ""; categoryFilter = "All"; pageName = Page.MOVEMENTS.name }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_view_transactions_1e3b29)) }
-                                    OutlinedButton(onClick = { initialCash = cash; showAdd = true }, modifier = Modifier.fillMaxWidth()) { Text(if(cash) "+ Cash" else "+ Card") }
+                                    OutlinedButton(onClick = { initialCash = cash; showAdd = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.add_cash_card, paymentLabel(cash))) }
                                 }
                             }
                         } }
                         item { SettingsPanel {
-                            SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_cash_wallet_603edd), "Estimated balance, not linked to your bank account")
-                            Text(balance?.money() ?: "Not set up", style = MaterialTheme.typography.headlineMedium)
+                            SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_cash_wallet_603edd), androidx.compose.ui.res.stringResource(R.string.wallet_estimated))
+                            Text(balance?.money() ?: androidx.compose.ui.res.stringResource(R.string.widget_not_setup), style = MaterialTheme.typography.headlineMedium)
                             if (balance != null && balance < 0) Text(androidx.compose.ui.res.stringResource(R.string.ui_negative_balance_check_your_entries_c54b3b), color = MaterialTheme.colorScheme.error)
-                            Button(onClick = { walletDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(if(balance == null) "Set opening balance" else "Add cash / adjust") }
+                            Button(onClick = { walletDialog = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(if(balance == null) R.string.set_opening else R.string.adjust_cash)) }
                             if (balance != null) cashEntries.filter { it.timestamp >= walletStart }.take(5).forEach { entry ->
                                 Row(verticalAlignment = Alignment.CenterVertically) { Text(entry.label, Modifier.weight(1f)); Text(entry.amountCents.money()); if(!entry.initial) TextButton(onClick = { cashDelete = entry }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_e96390)) } }
                             }
@@ -331,8 +341,8 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                         item {
                             val pct = if (prevSame > 0) ((total.toDouble() - prevSame) * 100 / prevSame).toLong() else null
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                MetricCard(androidx.compose.ui.res.stringResource(R.string.ui_projection_8aa49f), if (thisMonth.isNotEmpty()) projection.money() else "—", "End of month", Modifier.weight(1f))
-                                MetricCard(androidx.compose.ui.res.stringResource(R.string.ui_comparison_2dfcf8), pct?.let { "${if (it >= 0) "+" else ""}$it%" } ?: "—", "Last month", Modifier.weight(1f))
+                                MetricCard(androidx.compose.ui.res.stringResource(R.string.ui_projection_8aa49f), if (thisMonth.isNotEmpty()) projection.money() else "—", androidx.compose.ui.res.stringResource(R.string.end_month), Modifier.weight(1f))
+                                MetricCard(androidx.compose.ui.res.stringResource(R.string.ui_comparison_2dfcf8), pct?.let { "${if (it >= 0) "+" else ""}$it%" } ?: "—", androidx.compose.ui.res.stringResource(R.string.last_month), Modifier.weight(1f))
                             }
                         }
                         item {
@@ -341,20 +351,20 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                                 TextButton(onClick = { pageName = Page.MOVEMENTS.name }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_see_all_2941c5)) }
                             }
                         }
-                        if (all.isEmpty()) item { EmptyPanel("No expenses yet", "Add a cash expense or set up your bank SMS.", "Add expense") { showAdd = true } }
+                        if (all.isEmpty()) item { EmptyPanel(androidx.compose.ui.res.stringResource(R.string.no_expenses), androidx.compose.ui.res.stringResource(R.string.no_expenses_detail), androidx.compose.ui.res.stringResource(R.string.add_expense)) { showAdd = true } }
                         items(all.take(5), key = { it.id }) { e -> ExpenseRow(e) { editing = e } }
                         item { OutlinedButton(onClick = { pageName = Page.STATS.name }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_explore_statistics_2238b0)) } }
                     }
                     Page.MOVEMENTS -> {
                         item { OutlinedTextField(query, { query = it.take(100) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_search_merchant_or_category_89acaa)) }, leadingIcon = { Glyph("search", MaterialTheme.colorScheme.onSurfaceVariant) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Card", "Cash").forEach { label -> FilterChip(selected = filter == label, onClick = { filter = label }, label = { Text(label) }) } } }
+                        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Card", "Cash").forEach { label -> FilterChip(selected = filter == label, onClick = { filter = label }, label = { Text(filterLabel(label)) }) } } }
                         item { Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { (listOf("All") + categories).forEach { label -> FilterChip(selected = categoryFilter == label, onClick = { categoryFilter = label }, label = { Text(localizedCategory(label)) }) } } }
                         if (duplicates.isNotEmpty()) item { SettingsPanel {
-                            SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_possible_duplicates_259e5d), "Same merchant and amount within 24 hours. Check before merging.")
+                            SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_possible_duplicates_259e5d), androidx.compose.ui.res.stringResource(R.string.duplicate_explanation))
                             duplicates.take(5).forEach { pair -> OutlinedButton(onClick = { merge = pair }, modifier = Modifier.fillMaxWidth()) { Text("${pair.first.merchant} · ${pair.first.amountCents.money()}") } }
                         } }
-                        item { SectionHeading("${filtered.size} transactions", "Total: ${filtered.sumOf { it.amountCents }.money()}") }
-                        if (filtered.isEmpty()) item { EmptyPanel("No transactions", "No results for the selected filters.", "Clear filters") { query = ""; filter = "All"; categoryFilter = "All" } }
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.transaction_count, filtered.size), androidx.compose.ui.res.stringResource(R.string.transaction_total, filtered.sumOf { it.amountCents }.money())) }
+                        if (filtered.isEmpty()) item { EmptyPanel(androidx.compose.ui.res.stringResource(R.string.no_transactions), androidx.compose.ui.res.stringResource(R.string.no_results), androidx.compose.ui.res.stringResource(R.string.clear_filters)) { query = ""; filter = "All"; categoryFilter = "All" } }
                         filtered.groupBy(::dateLabel).forEach { (date, expenses) ->
                             item(key = "date-$date") { Text(date, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
                             items(expenses, key = { it.id }) { e -> ExpenseRow(e) { editing = e } }
@@ -362,38 +372,38 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                     }
                     Page.STATS -> {
                         item { MonthSelector(monthLabel(selectedMonth), monthOffset < 120, monthOffset > 0, { monthOffset++ }, { monthOffset-- }) }
-                        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Cash", "Card").forEach { m -> FilterChip(selected = statsMethod == m, onClick = { statsMethod = m }, label = { Text(m) }) } } }
+                        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Cash", "Card").forEach { m -> FilterChip(selected = statsMethod == m, onClick = { statsMethod = m }, label = { Text(filterLabel(m)) }) } } }
                         item { MonthlyCard(monthLabel(selectedMonth), statTotal, if (monthOffset == 0 && statsMethod == "All") budget else 0L, statExpenses.size, historical = monthOffset != 0 || statsMethod != "All") }
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_breakdown_by_category_89cc13), "Where your money goes") }
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_breakdown_by_category_89cc13), androidx.compose.ui.res.stringResource(R.string.where_money_goes)) }
                         item { CategoryCard(byCat, statTotal) }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_payment_method_0e55fb)) }
                         item { PaymentBreakdown(statMonth) }
                     }
                     Page.SETTINGS -> {
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_bank_sms_7bb97c), "Local import, only from configured senders") }
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_bank_sms_7bb97c), androidx.compose.ui.res.stringResource(R.string.local_sms)) }
                         item { SettingsPanel {
                             OutlinedTextField(senders, { senders = it.take(500) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_authorized_senders_212e4d)) }, modifier = Modifier.fillMaxWidth(), supportingText = { Text(androidx.compose.ui.res.stringResource(R.string.ui_separate_exact_sender_names_with_com_bac761)) })
-                            Button(onClick = { Prefs.setSenders(ctx, senders); message("Senders saved") }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_save_senders_26014c)) }
+                            Button(onClick = { Prefs.setSenders(ctx, senders); message(ctx.getString(R.string.msg_senders_saved)) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_save_senders_26014c)) }
                             OutlinedButton(enabled = !busy, onClick = {
-                                if (Prefs.senders(ctx).isEmpty()) message("Save a bank sender first")
+                                if (Prefs.senders(ctx).isEmpty()) message(ctx.getString(R.string.msg_save_a_bank_sender_first))
                                 else {
                                     val needed = listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS).filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
                                     if (needed.isEmpty()) importSms() else { pendingReanalysis = false; smsPerm.launch(needed.toTypedArray()) }
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Importing…" else "Import SMS (90 days)") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(if(busy) R.string.importing_sms else R.string.import_sms_90)) }
                             Text(androidx.compose.ui.res.stringResource(R.string.ui_a_sender_name_does_not_prove_a_messa_7a3cec), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_budget_and_reminders_85baef)) }
-                        item { BudgetPanel(budget, reminders, onSave = { value -> Prefs.setBudgetCents(ctx, value); budget = value; Widgets.refresh(ctx); message("Budget saved") }, onReminders = { enabled ->
+                        item { BudgetPanel(budget, reminders, onSave = { value -> Prefs.setBudgetCents(ctx, value); budget = value; Widgets.refresh(ctx); message(ctx.getString(R.string.msg_budget_saved)) }, onReminders = { enabled ->
                             reminders = enabled; Prefs.setRemindersOn(ctx, enabled)
                             if (enabled) {
                                 Reminders.scheduleNext(ctx, ExistingWorkPolicy.REPLACE)
                                 if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else Reminders.cancel(ctx)
                         }) }
-                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_automatic_categories_a43f0e), "Recognition and learning on your device") }
+                        item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_automatic_categories_a43f0e), androidx.compose.ui.res.stringResource(R.string.recognition_device)) }
                         item { SettingsPanel {
-                            Text("${OfflineCategories.ruleCount} local rules", fontWeight = FontWeight.SemiBold)
+                            Text(androidx.compose.ui.res.stringResource(R.string.local_rule_count, OfflineCategories.ruleCount), fontWeight = FontWeight.SemiBold)
                             Text(androidx.compose.ui.res.stringResource(R.string.ui_local_dictionary_and_your_own_correc_635c28), style = MaterialTheme.typography.bodySmall)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(R.string.ui_hybrid_mode_wikidata_ec122f), fontWeight = FontWeight.SemiBold); Text(androidx.compose.ui.res.stringResource(R.string.ui_optional_lookup_of_unrecognized_merc_2f04f4), style = MaterialTheme.typography.bodySmall) }
@@ -402,18 +412,18 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                                 })
                             }
                             if (online) {
-                                Text(if (lookupBusy) "Searching…" else lookupMessage.ifBlank { "No lookup needed." }, style = MaterialTheme.typography.bodySmall)
+                                Text(if (lookupBusy) androidx.compose.ui.res.stringResource(R.string.searching) else lookupMessage.ifBlank { androidx.compose.ui.res.stringResource(R.string.no_lookup) }, style = MaterialTheme.typography.bodySmall)
                                 OutlinedButton(enabled = !lookupBusy && !busy, onClick = { attempted.clear(); lookupRetry++ }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_retry_wikidata_bc571d)) }
                                 Text(androidx.compose.ui.res.stringResource(R.string.ui_optional_google_places_open_an_eligi_80a15b), style = MaterialTheme.typography.bodySmall)
                             }
                             OutlinedButton(enabled = !busy, onClick = {
-                                if (Prefs.senders(ctx).isEmpty()) message("Save a bank sender first")
+                                if (Prefs.senders(ctx).isEmpty()) message(ctx.getString(R.string.msg_save_a_bank_sender_first))
                                 else if (ctx.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) importSms(true)
                                 else { pendingReanalysis = true; smsPerm.launch(arrayOf(Manifest.permission.READ_SMS)) }
                             }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_re_analyze_existing_transactions_fa872e)) }
                             Text(androidx.compose.ui.res.stringResource(R.string.ui_re_analysis_looks_at_the_sms_still_a_2c65a7), style = MaterialTheme.typography.bodySmall)
                             val otherCount = all.count { it.category == "Altro" }
-                            OutlinedButton(enabled = otherCount > 0, onClick = { query = ""; filter = "All"; categoryFilter = "Altro"; pageName = Page.MOVEMENTS.name }, modifier = Modifier.fillMaxWidth()) { Text("Review Other ($otherCount)") }
+                            OutlinedButton(enabled = otherCount > 0, onClick = { query = ""; filter = "All"; categoryFilter = "Altro"; pageName = Page.MOVEMENTS.name }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.review_other, otherCount)) }
                         } }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_custom_categories_b79e37)) }
                         item { SettingsPanel {
@@ -422,7 +432,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                         } }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_appearance_41def7)) }
                         item { SettingsPanel {
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("System", "Light", "Dark").forEach { t -> FilterChip(selected = theme == t, onClick = { onTheme(t) }, label = { Text(t) }) } }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf("System", "Light", "Dark").forEach { t -> FilterChip(selected = theme == t, onClick = { onTheme(t) }, label = { Text(themeLabel(t)) }) } }
                             SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_material_you_colors_57184f), androidx.compose.ui.res.stringResource(R.string.ui_android_12_and_later_fa30aa), dynamic, onDynamic)
                         } }
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_widget_privacy_442b7e)) }
@@ -436,7 +446,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                             OutlinedButton(enabled = !busy, onClick = { onDemo() }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_open_demo_mode_fake_data_52ab35)) }
                             HorizontalDivider()
                             OutlinedButton(onClick = { ctx.startActivity(Intent(ctx, DataToolsActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.ui_security_currency_export_backup_817022)) }
-                            Text("SpeseTracker · 0.6.0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("SpeseTracker · 0.6.0-beta.2", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } }
                     }
                 }
@@ -446,14 +456,14 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
     if (secureWarning) AlertDialog(onDismissRequest = { secureWarning = false }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_allow_screen_capture_dcc4eb)) }, text = { Text(androidx.compose.ui.res.stringResource(R.string.ui_real_financial_data_could_appear_in__935bae)) }, confirmButton = { Button(onClick = { secureWarning = false; onSecure(false) }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_turn_off_protection_b744c1)) } }, dismissButton = { TextButton(onClick = { secureWarning = false }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } })
     if (walletDialog) WalletDialog(balance == null, onClose = { walletDialog = false }) { cents, label ->
         walletDialog = false
-        scope.launch { try { val now = System.currentTimeMillis(); withContext(Dispatchers.IO) { dao.recordCash(CashEntry(amountCents = cents, timestamp = now, label = label, initial = walletStart == 0L, currency = activeCurrency)) }; Widgets.refresh(ctx) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message("Unable to save the wallet") } }
+        scope.launch { try { val now = System.currentTimeMillis(); withContext(Dispatchers.IO) { dao.recordCash(CashEntry(amountCents = cents, timestamp = now, label = label, initial = walletStart == 0L, currency = activeCurrency)) }; Widgets.refresh(ctx) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message(ctx.getString(R.string.msg_unable_to_save_the_wallet)) } }
     }
     cashDelete?.let { entry -> AlertDialog(onDismissRequest = { cashDelete = null }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_this_change_e2cd15)) }, text = { Text(androidx.compose.ui.res.stringResource(R.string.ui_the_estimated_balance_will_be_recalc_246dbf)) }, confirmButton = { Button(onClick = { cashDelete = null; scope.launch { withContext(Dispatchers.IO) { dao.deleteCash(entry) }; Widgets.refresh(ctx) } }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_remove_e96390)) } }, dismissButton = { TextButton(onClick = { cashDelete = null }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } }) }
     if (categoryDialog) CustomCategoryDialog(editCustom, categories, { categoryDialog = false }) { c ->
         val updating = editCustom != null; categoryDialog = false
-        scope.launch { try { withContext(Dispatchers.IO) { if(updating) dao.updateCategory(c) else dao.addCategory(c) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message("Category not saved") } }
+        scope.launch { try { withContext(Dispatchers.IO) { if(updating) dao.updateCategory(c) else dao.addCategory(c) } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { message(ctx.getString(R.string.msg_category_not_saved)) } }
     }
-    merge?.let { pair -> AlertDialog(onDismissRequest = { merge = null }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_merge_the_two_transactions_4f4e8e)) }, text = { Text("Manual: ${dateLabel(pair.first)} · ${pair.first.amountCents.money()}\nSMS: ${dateLabel(pair.second)} · ${pair.second.amountCents.money()}\nIf you confirm, the SMS transaction is kept with the notes combined and the manual category, if you chose one.") }, confirmButton = { Button(onClick = { merge = null; scope.launch { withContext(Dispatchers.IO) { dao.mergeDuplicate(pair.first.id, pair.second.id) }; Widgets.refresh(ctx) } }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_merge_ea8f0d)) } }, dismissButton = { TextButton(onClick = { merge = null }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_keep_both_60c801)) } }) }
+    merge?.let { pair -> AlertDialog(onDismissRequest = { merge = null }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_merge_the_two_transactions_4f4e8e)) }, text = { Text(androidx.compose.ui.res.stringResource(R.string.merge_detail, dateLabel(pair.first), pair.first.amountCents.money(), dateLabel(pair.second), pair.second.amountCents.money())) }, confirmButton = { Button(onClick = { merge = null; scope.launch { withContext(Dispatchers.IO) { dao.mergeDuplicate(pair.first.id, pair.second.id) }; Widgets.refresh(ctx) } }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_merge_ea8f0d)) } }, dismissButton = { TextButton(onClick = { merge = null }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_keep_both_60c801)) } }) }
     if (consent) AlertDialog(onDismissRequest = { consent = false }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_turn_on_online_lookup_ad0836)) }, text = {
         Text(androidx.compose.ui.res.stringResource(R.string.ui_spesetracker_will_send_wikidata_the__55228a))
     }, confirmButton = { Button(onClick = { Prefs.setOnline(ctx, true); online = true; consent = false }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_enable_20063a)) } }, dismissButton = { TextButton(onClick = { consent = false }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } })
@@ -464,7 +474,7 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
             scope.launch(Dispatchers.IO) { dao.correctCategory(expense, category) }
         })
     }
-    deleting?.let { e -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_delete_this_expense_c2a771)) }, text = { Text("${e.merchant} · ${e.amountCents.money()}. If it came from an SMS, it may be imported again.") }, confirmButton = { Button(onClick = { deleting = null; scope.launch(Dispatchers.IO) { dao.delete(e); Widgets.refresh(ctx) } }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_delete_f6fdbe)) } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } }) }
+    deleting?.let { e -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_delete_this_expense_c2a771)) }, text = { Text(androidx.compose.ui.res.stringResource(R.string.delete_detail, e.merchant, e.amountCents.money())) }, confirmButton = { Button(onClick = { deleting = null; scope.launch(Dispatchers.IO) { dao.delete(e); Widgets.refresh(ctx) } }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_delete_f6fdbe)) } }, dismissButton = { TextButton(onClick = { deleting = null }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } }) }
 
     }
 }
@@ -493,16 +503,16 @@ private fun GoogleLookupDialog(expense: Expense, onDismiss: () -> Unit, onCatego
     fun close() { job?.cancel(); key = ""; onDismiss() }
     AlertDialog(onDismissRequest = { close() }, title = { Text(androidx.compose.ui.res.stringResource(R.string.ui_google_places_optional_f327dc)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Searching for: ${expense.merchant}")
+            Text(androidx.compose.ui.res.stringResource(R.string.searching_for, expense.merchant))
             Text(androidx.compose.ui.res.stringResource(R.string.ui_requires_your_own_places_api_new_key_70e39a), style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(key, { key = it.take(150) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_api_key_cf678c)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             result?.let { r ->
                 Text(when (r.status) {
-                    OnlineLookup.Status.MATCH -> "Google Maps suggestion: ${OfflineCategories.label(r.category)}. Check it and choose the category yourself."
-                    OnlineLookup.Status.UNKNOWN -> "No unambiguous match."
-                    OnlineLookup.Status.LIMIT -> "Daily limit reached."
-                    OnlineLookup.Status.DISABLED -> "Online lookup is turned off."
-                    else -> "Lookup failed: check the key, permissions, network and billing."
+                    OnlineLookup.Status.MATCH -> androidx.compose.ui.res.stringResource(R.string.google_suggestion, localizedCategory(r.category))
+                    OnlineLookup.Status.UNKNOWN -> androidx.compose.ui.res.stringResource(R.string.google_unknown)
+                    OnlineLookup.Status.LIMIT -> androidx.compose.ui.res.stringResource(R.string.google_limit)
+                    OnlineLookup.Status.DISABLED -> androidx.compose.ui.res.stringResource(R.string.google_disabled)
+                    else -> androidx.compose.ui.res.stringResource(R.string.google_failed)
                 })
                 if (r.status == OnlineLookup.Status.MATCH) CategoryChips(null) { onCategory(it) }
             }
@@ -510,5 +520,5 @@ private fun GoogleLookupDialog(expense: Expense, onDismiss: () -> Unit, onCatego
     }, confirmButton = { Button(enabled = !running && key.matches(Regex("[A-Za-z0-9_-]{20,150}")), onClick = {
         val secret = key; key = ""; running = true; result = null
         job = scope.launch { try { result = OnlineLookup.google(ctx, expense.merchant, secret) } finally { running = false } }
-    }) { Text(if (running) "Searching…" else "Search (Google Maps)") } }, dismissButton = { TextButton(onClick = { close() }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_close_bbfa77)) } })
+    }) { Text(if (running) androidx.compose.ui.res.stringResource(R.string.searching) else androidx.compose.ui.res.stringResource(R.string.search_google)) } }, dismissButton = { TextButton(onClick = { close() }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_close_bbfa77)) } })
 }

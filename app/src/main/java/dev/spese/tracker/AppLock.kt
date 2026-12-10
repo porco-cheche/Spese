@@ -8,6 +8,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -93,19 +95,48 @@ fun LockScreen(activity: FragmentActivity, unlocked: () -> Unit) {
     var prompt by remember { mutableStateOf<BiometricPrompt?>(null) }
     val scope=rememberCoroutineScope()
     val latest by rememberUpdatedState(unlocked)
-    DisposableEffect(Unit) { onDispose { prompt?.cancelAuthentication(); pin="" } }
+    // Discard results from authentication started before the activity stopped.
+    var authEpoch by remember { mutableIntStateOf(0) }
+    DisposableEffect(activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                authEpoch++
+                prompt?.cancelAuthentication(); prompt=null
+                pin=""; error=""
+            }
+        }
+        activity.lifecycle.addObserver(observer)
+        onDispose {
+            authEpoch++
+            activity.lifecycle.removeObserver(observer)
+            prompt?.cancelAuthentication(); pin=""
+        }
+    }
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         Text(androidx.compose.ui.res.stringResource(R.string.app_locked),style=MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
-        OutlinedTextField(pin,{pin=it.filter { c->c in '0'..'9' }.take(12)},label={Text(androidx.compose.ui.res.stringResource(R.string.app_pin))},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+        OutlinedTextField(pin,{pin=it.filter { c->c in '0'..'9' }.take(12)},enabled=!busy,label={Text(androidx.compose.ui.res.stringResource(R.string.app_pin))},singleLine=true,visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
         Button(enabled=AppLock.validPin(pin) && !busy,onClick={
-            val chars=pin.toCharArray();pin="";busy=true
+            val chars=pin.toCharArray();pin="";error="";busy=true
+            val epoch=++authEpoch
+            prompt?.cancelAuthentication(); prompt=null
             scope.launch { try {
                 val ok=withContext(Dispatchers.IO){ AppLock.verify(activity,chars) }
-                if(ok) latest() else error=activity.getString(R.string.pin_rejected)
-            } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(_:Exception){error=activity.getString(R.string.auth_error)} finally{chars.fill('\u0000');busy=false} }
-        }){Text(androidx.compose.ui.res.stringResource(R.string.unlock_app))}
-        if(AppLock.biometric(activity) && AppLock.biometricAvailable(activity)) OutlinedButton(enabled=!busy,onClick={prompt=AppLock.prompt(activity,{latest()},{error=it})}){Text(androidx.compose.ui.res.stringResource(R.string.unlock_biometrics))}
+                if(epoch==authEpoch) { if(ok) latest() else error=activity.getString(R.string.pin_rejected) }
+            } catch(e:kotlinx.coroutines.CancellationException){throw e} catch(_:Exception){if(epoch==authEpoch) error=activity.getString(R.string.auth_error)} finally{chars.fill('\u0000');busy=false} }
+        }){
+            if(busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), color=MaterialTheme.colorScheme.onSurfaceVariant, strokeWidth=2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(androidx.compose.ui.res.stringResource(R.string.auth_verifying))
+            } else Text(androidx.compose.ui.res.stringResource(R.string.unlock_app))
+        }
+        if(AppLock.biometric(activity) && AppLock.biometricAvailable(activity)) OutlinedButton(enabled=!busy,onClick={
+            val epoch=++authEpoch
+            prompt?.cancelAuthentication()
+            error=""
+            prompt=AppLock.prompt(activity,{if(epoch==authEpoch && !busy) latest()},{if(epoch==authEpoch) error=it})
+        }){Text(androidx.compose.ui.res.stringResource(R.string.unlock_biometrics))}
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
         Text(androidx.compose.ui.res.stringResource(R.string.pin_help),style=MaterialTheme.typography.bodySmall)
     }

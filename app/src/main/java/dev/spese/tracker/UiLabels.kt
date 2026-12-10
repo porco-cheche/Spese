@@ -16,3 +16,7 @@ object UiLabels {
 }
 @Composable fun localizedCategory(id:String?)=UiLabels.category(LocalContext.current,id)
 @Composable fun localizedMerchant(id:String)=UiLabels.merchant(LocalContext.current,id)
+
+@Composable fun paymentLabel(cash:Boolean) = androidx.compose.ui.res.stringResource(if(cash) R.string.ui_cash_758ec5 else R.string.ui_card_4d4ce7)
+@Composable fun filterLabel(id:String) = when(id) { "Cash" -> paymentLabel(true); "Card" -> paymentLabel(false); "All" -> localizedCategory("All"); else -> id }
+@Composable fun themeLabel(id:String) = when(id) { "System" -> androidx.compose.ui.res.stringResource(R.string.theme_system); "Light" -> androidx.compose.ui.res.stringResource(R.string.theme_light); "Dark" -> androidx.compose.ui.res.stringResource(R.string.theme_dark); else -> id }

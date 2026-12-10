@@ -48,21 +48,21 @@ fun ExpenseEditor(dao: ExpenseDao, categories: List<String>, existing: Expense?,
         } }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OutlinedTextField(amount, { amount = it.take(24) }, label = { Text("Amount (${LedgerCurrency.selected})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(amount, { amount = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.amount_currency, LedgerCurrency.selected)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(androidx.compose.ui.res.stringResource(R.string.ui_payment_method_0e55fb), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(true, false).forEach { method ->
                 FilterChip(selected = cash == method, onClick = { cash = method }, label = { Text(if(method) androidx.compose.ui.res.stringResource(R.string.ui_cash_758ec5) else androidx.compose.ui.res.stringResource(R.string.ui_card_4d4ce7)) }, modifier = Modifier.weight(1f))
             } }
             OutlinedTextField(merchant, { merchant = it.take(100) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_merchant_or_description_20b05d)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text(androidx.compose.ui.res.stringResource(R.string.ui_category_a3c686), style = MaterialTheme.typography.titleMedium)
-            FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text("Automatic · ${localizedCategory(suggested)}") })
+            FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text(androidx.compose.ui.res.stringResource(R.string.automatic_category, localizedCategory(suggested))) })
             categories.chunked(2).forEach { pair -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { c -> Card(onClick = { cat = c }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = if(picked == c) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CategoryIcon(c, true); Text(localizedCategory(c), Modifier.weight(1f)); if(picked == c) Text("✓") }
                 } }; if(pair.size == 1) Spacer(Modifier.weight(1f))
             } }
             if(cat != null && OfflineCategories.canLearn(normalized)) SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_remember_category_6dbd0e), androidx.compose.ui.res.stringResource(R.string.ui_for_future_payments_with_the_same_na_b05c6f), learn) { learn = it }
-            OutlinedButton(onClick = { datePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Date: ${date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"))}") }
+            OutlinedButton(onClick = { datePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.date_value, date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")))) }
             OutlinedTextField(note, { note = it.take(500) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_personal_notes_stored_locally_only_8ed07b)) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
             if(existing?.smsKey != null) Text(androidx.compose.ui.res.stringResource(R.string.ui_source_sms_the_original_identifier_i_d823e7), style = MaterialTheme.typography.bodySmall)
             onGoogle?.let { OutlinedButton(onClick = it) { Text(androidx.compose.ui.res.stringResource(R.string.ui_look_up_with_google_places_380faa)) } }
@@ -88,9 +88,9 @@ fun WalletDialog(initial: Boolean, onClose: () -> Unit, onSave: (Long, String) -
     var amount by remember { mutableStateOf("") }; var subtract by remember { mutableStateOf(false) }; var label by remember { mutableStateOf("") }
     val cents = SmsParser.toCents(amount)?.takeIf { initial || it > 0 }
     AlertDialog(onDismissRequest = onClose, title = { Text(if(initial) androidx.compose.ui.res.stringResource(R.string.ui_opening_balance_7622a7) else androidx.compose.ui.res.stringResource(R.string.ui_cash_change_e88e53)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if(initial) "Enter the cash you have now. The balance accounts for expenses recorded from this moment on." else "A withdrawal or adjustment is not counted as a purchase. Record any expenses separately.")
+        Text(if(initial) androidx.compose.ui.res.stringResource(R.string.wallet_opening_help) else androidx.compose.ui.res.stringResource(R.string.wallet_change_help))
         if(!initial) Row { FilterChip(!subtract, { subtract = false }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_add_61cc55)) }); Spacer(Modifier.width(8.dp)); FilterChip(subtract, { subtract = true }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_subtract_ae5f61)) }) }
-        OutlinedTextField(amount, { amount = it.take(24) }, label = { Text("Amount (${LedgerCurrency.selected})") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        OutlinedTextField(amount, { amount = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.amount_currency, LedgerCurrency.selected)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
         if(!initial) OutlinedTextField(label, { label = it.take(100) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_reason_f219cc)) }, singleLine = true)
     } }, confirmButton = { Button(enabled = cents != null, onClick = { cents?.let { onSave(if(subtract) -it else it, if(initial) "Opening balance" else label.trim().ifBlank { "Cash adjustment" }) } }) { Text(androidx.compose.ui.res.stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } })
 }
@@ -117,7 +117,7 @@ fun DemoScreen(onClose: () -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text("SpeseTracker · Demo") }, actions = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.ui_exit_f83b6f)) } }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(androidx.compose.ui.res.stringResource(R.string.ui_demo_data_no_access_to_the_real_data_1a5548), color = MaterialTheme.colorScheme.primary)
-            MonthlyCard("Sample month", fake.sumOf { it.amountCents }, 75000, fake.size)
+            MonthlyCard(androidx.compose.ui.res.stringResource(R.string.demo_month), fake.sumOf { it.amountCents }, 75000, fake.size)
             PaymentBreakdown(fake)
             SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_recent_transactions_29da63))
             fake.forEach { ExpenseRow(it) {} }

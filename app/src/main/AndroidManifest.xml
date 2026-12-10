@@ -16,9 +16,9 @@
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false"
-        android:label="SpeseTracker"
+        android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@style/Theme.SpeseTracker" android:localeConfig="@xml/locales_config">
+        android:theme="@style/Theme.SpeseTracker" android:localeConfig="@xml/locales_config" tools:targetApi="33">
 
         <activity android:name=".DataToolsActivity" android:exported="false" />
         <activity
@@ -39,23 +39,23 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".QuickWidget" android:exported="false" android:label="Quick add">
+        <receiver android:name=".QuickWidget" android:exported="false" android:label="@string/widget_quick_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick" />
         </receiver>
-        <receiver android:name=".BudgetWidget" android:exported="false" android:label="Monthly budget">
+        <receiver android:name=".BudgetWidget" android:exported="false" android:label="@string/widget_budget">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_budget" />
         </receiver>
-        <receiver android:name=".CashWidget" android:exported="false" android:label="Cash wallet">
+        <receiver android:name=".CashWidget" android:exported="false" android:label="@string/widget_cash_wallet_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_cash" />
         </receiver>
-        <receiver android:name=".SplitWidget" android:exported="false" android:label="Card and cash">
+        <receiver android:name=".SplitWidget" android:exported="false" android:label="@string/widget_split">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_split" />
         </receiver>
-        <receiver android:name=".RecentWidget" android:exported="false" android:label="Recent transactions">
+        <receiver android:name=".RecentWidget" android:exported="false" android:label="@string/widget_recent">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
         </receiver>

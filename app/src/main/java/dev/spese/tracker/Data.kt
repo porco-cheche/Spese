@@ -239,7 +239,7 @@ object Prefs {
         return editor.commit()
     }
     fun onboardingDone(c: Context) = sp(c).getBoolean("onboarding_v6", false)
-    fun finishOnboarding(c: Context) { sp(c).edit().putBoolean("onboarding_v6", true).commit() }
+    fun finishOnboarding(c: Context) { sp(c).edit().putBoolean("onboarding_v6", true).apply() }
 
     fun remindersOn(c: Context): Boolean = sp(c).getBoolean("reminders", false)
     fun setRemindersOn(c: Context, v: Boolean) = sp(c).edit().putBoolean("reminders", v).apply()

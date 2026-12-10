@@ -1,3 +1,11 @@
+## 0.6.0-beta.2 — UI and security polish
+
+- Subtle 180 ms panel transitions and PIN verification progress indicator; unchanged cryptographic parameters.
+- Ignore authentication callbacks from a previous stopped activity; keep lock boundary immediate.
+- Expanded English/Italian localization, widget labels and targeted lint cleanup.
+- Optional resolved runtime dependency inventory and OSV advisory check; dependency versions unchanged.
+- No database or backup format migration. Native encrypted XLSX and SQLCipher remain pending.
+
 ## 0.6.0 — Security & Internationalization (beta candidate)
 
 - Native XLSX export and hardened CSV export, optional merchant names and notes.
