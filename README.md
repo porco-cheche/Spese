@@ -1,6 +1,6 @@
 # Spese
 
-An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only: no account, no cloud**.
+An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only. No account, no cloud**.
 
 > Status: **beta (0.5.0)**. It works, but the SMS reader has only been verified against one bank SMS format, and bank SMS are currently expected in Italian: see [Supported banks](#supported-banks).
 
