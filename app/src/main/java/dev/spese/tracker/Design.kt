@@ -100,6 +100,7 @@ fun Glyph(kind: String, tint: Color, modifier: Modifier = Modifier, description:
             "movements" -> { line(4f,7f,20f,7f); path(16f to 3f,20f to 7f,16f to 11f); line(20f,17f,4f,17f); path(8f to 13f,4f to 17f,8f to 21f) }
             "stats" -> { line(4f,20f,21f,20f); rect(5f,12f,3f,6f); rect(11f,7f,3f,11f); rect(17f,3f,3f,15f) }
             "settings" -> { listOf(5f,12f,19f).forEach { line(3f,it,21f,it) }; listOf(7f to 5f,16f to 12f,10f to 19f).forEach { (x,y) -> drawCircle(tint,2.4f*u,p(x,y)) } }
+            "sms" -> { path(4f to 4f,20f to 4f,20f to 17f,10f to 17f,4f to 21f,close=true); line(8f,9f,16f,9f); line(8f,13f,14f,13f) }
             "search" -> { circle(10f,10f,6f); line(14.5f,14.5f,20f,20f) }
             "left" -> path(15f to 5f,8f to 12f,15f to 19f)
             "right" -> path(9f to 5f,16f to 12f,9f to 19f)

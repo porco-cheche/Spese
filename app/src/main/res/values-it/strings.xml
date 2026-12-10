@@ -309,4 +309,24 @@
   <string name="storage_error_title">Archivio cifrato non disponibile</string>
   <string name="storage_error_detail">Impossibile aprire il database o la sua chiave. Non verrà generata una chiave sostitutiva per un database esistente; non esiste un ripiego in chiaro. Riavvia l’app e segnala il problema se persiste. Non cancellare i dati se non accetti di perderli.</string>
   <string name="settings_licenses">Licenze di terze parti</string>
+  <string name="settings_transactions">SMS bancari e movimenti</string>
+  <string name="onboarding_step">Passaggio %1$d di 3</string>
+  <string name="onboarding_intro">Trasforma automaticamente gli SMS della banca in uno storico delle spese. Non serve un account né l’accesso al conto bancario.</string>
+  <string name="onboarding_manual">Puoi anche aggiungere manualmente le spese con carta e in contanti.</string>
+  <string name="onboarding_setup_sms">Configura importazione SMS</string>
+  <string name="onboarding_sms_title">Importa gli SMS della banca</string>
+  <string name="onboarding_sms_intro">Aggiungi il mittente che compare negli avvisi della tua banca, poi importa i movimenti compatibili degli ultimi 90 giorni.</string>
+  <string name="onboarding_sms_privacy">I tuoi messaggi restano sul dispositivo</string>
+  <string name="onboarding_sms_permissions">Il permesso di lettura importa i messaggi precedenti. Il permesso di ricezione rileva automaticamente i nuovi SMS bancari. Vengono elaborati solo i mittenti configurati.</string>
+  <string name="onboarding_sms_eur">L’importazione degli SMS bancari attualmente supporta solo l’euro.</string>
+  <string name="onboarding_sender_help">Inserisci il nome o numero esatto del mittente come appare nell’app Messaggi. Separa più mittenti con una virgola.</string>
+  <string name="onboarding_enable_import">Consenti SMS e importa</string>
+  <string name="onboarding_read_on">Lettura degli SMS esistenti: consentita</string>
+  <string name="onboarding_read_off">Lettura degli SMS esistenti: non consentita</string>
+  <string name="onboarding_receive_on">Ricezione dei nuovi SMS: consentita</string>
+  <string name="onboarding_receive_off">Ricezione dei nuovi SMS: non consentita</string>
+  <string name="onboarding_skip_sms">Salta per ora</string>
+  <string name="onboarding_security_title">Proteggi i tuoi dati</string>
+  <string name="onboarding_security_intro">Puoi aggiungere un PIN e usare la biometria per proteggere ulteriormente l’accesso, ora o in seguito.</string>
+  <string name="onboarding_start">Inizia a usare Spese</string>
 </resources>

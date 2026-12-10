@@ -22,7 +22,7 @@ internal enum class SettingsSection(@StringRes val title: Int, @StringRes val de
     GENERAL(R.string.settings_general, R.string.settings_general_detail, "settings", listOf(R.string.currency, R.string.language)),
     APPEARANCE(R.string.ui_appearance_41def7, R.string.settings_appearance_detail, "palette", listOf(R.string.ui_material_you_colors_57184f)),
     SECURITY(R.string.settings_security, R.string.settings_security_detail, "shield", listOf(R.string.app_lock, R.string.biometrics, R.string.change_pin, R.string.ui_screen_protection_3fe56b)),
-    TRANSACTIONS(R.string.ui_transactions_1e3281, R.string.settings_transactions_detail, "movements", listOf(R.string.ui_authorized_senders_212e4d, R.string.ui_hybrid_mode_wikidata_ec122f, R.string.ui_re_analyze_existing_transactions_fa872e, R.string.import_sms_90)),
+    TRANSACTIONS(R.string.settings_transactions, R.string.settings_transactions_detail, "sms", listOf(R.string.ui_authorized_senders_212e4d, R.string.ui_hybrid_mode_wikidata_ec122f, R.string.ui_re_analyze_existing_transactions_fa872e, R.string.import_sms_90)),
     BUDGET(R.string.settings_budget, R.string.settings_budget_detail, "wallet", listOf(R.string.ui_custom_categories_b79e37, R.string.settings_cash_wallet)),
     BACKUP(R.string.settings_backup, R.string.settings_backup_detail, "backup", listOf(R.string.create_backup, R.string.restore_backup, R.string.export_excel, R.string.export_csv)),
     NOTIFICATIONS(R.string.settings_notifications, R.string.settings_notifications_detail, "bell", listOf(R.string.ui_cash_reminders_629cc7, R.string.ui_hide_amounts_3ef4a4, R.string.ui_hide_merchants_ef2d15)),
@@ -114,7 +114,7 @@ internal enum class SettingsSection(@StringRes val title: Int, @StringRes val de
 @Composable internal fun SettingsAbout() {
     SettingsPanel {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Text("0.6.0-beta.3", style = MaterialTheme.typography.titleMedium)
+        Text("0.6.0-beta.4", style = MaterialTheme.typography.titleMedium)
         Text("GPL-3.0")
         Text(stringResource(R.string.settings_sqlcipher_notice), style = MaterialTheme.typography.bodySmall)
         val ctx = LocalContext.current

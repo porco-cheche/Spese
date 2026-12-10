@@ -189,20 +189,4 @@ class DataToolsActivity : FragmentActivity() {
     var open by remember{mutableStateOf(false)}
     Box{OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){Text(selected+" · "+java.util.Currency.getInstance(selected).getDisplayName())};DropdownMenu(expanded=open,onDismissRequest={open=false}){LedgerCurrency.supported.forEach{code->DropdownMenuItem(text={Text(code+" · "+java.util.Currency.getInstance(code).getDisplayName())},onClick={change(code);open=false})}}}
 }
-private fun openLanguageSettings(c:Context){if(Build.VERSION.SDK_INT>=33)runCatching{c.startActivity(Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,Uri.parse("package:${c.packageName}")))}}
-
-@Composable fun WelcomeScreen(activity:FragmentActivity,done:()->Unit){
-    var code by remember{mutableStateOf(Prefs.currency(activity))}
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-        Text(stringResource(R.string.app_name),style=MaterialTheme.typography.headlineLarge)
-        Text(stringResource(R.string.welcome),style=MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.welcome_help))
-        if(Build.VERSION.SDK_INT>=33)OutlinedButton(onClick={openLanguageSettings(activity)},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.language))}
-        Text(stringResource(R.string.currency),style=MaterialTheme.typography.titleLarge)
-        CurrencyPicker(code){code=it;Prefs.setCurrency(activity,it)}
-        Text(stringResource(R.string.currency_help),style=MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick={activity.startActivity(Intent(activity,DataToolsActivity::class.java).putExtra("section", "security"))},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.settings_security))}
-        Text(stringResource(R.string.welcome_privacy),style=MaterialTheme.typography.bodySmall)
-        Button(onClick={done()},modifier=Modifier.fillMaxWidth()){Text(stringResource(R.string.continue_label))}
-    }
-}
+internal fun openLanguageSettings(c:Context){if(Build.VERSION.SDK_INT>=33)runCatching{c.startActivity(Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS,Uri.parse("package:${c.packageName}")))}}

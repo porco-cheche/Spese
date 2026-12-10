@@ -309,4 +309,24 @@
   <string name="storage_error_title">Encrypted storage unavailable</string>
   <string name="storage_error_detail">The database or its key could not be opened. An existing database will not get a replacement key; there is no plaintext fallback. Restart the app and report the issue if it persists. Do not clear storage unless you accept losing your local data.</string>
   <string name="settings_licenses">Third-party licenses</string>
+  <string name="settings_transactions">Bank SMS &amp; transactions</string>
+  <string name="onboarding_step">Step %1$d of 3</string>
+  <string name="onboarding_intro">Turn your bank SMS into a spending history automatically. No account or bank login required.</string>
+  <string name="onboarding_manual">You can also add card and cash expenses manually.</string>
+  <string name="onboarding_setup_sms">Set up SMS import</string>
+  <string name="onboarding_sms_title">Import your bank SMS</string>
+  <string name="onboarding_sms_intro">Add the sender shown in your bank alerts, then import supported transactions from the last 90 days.</string>
+  <string name="onboarding_sms_privacy">Your messages stay on this device</string>
+  <string name="onboarding_sms_permissions">Reading permission imports previous messages. Receiving permission detects new bank SMS automatically. Only configured senders are processed.</string>
+  <string name="onboarding_sms_eur">Bank SMS import currently supports EUR only.</string>
+  <string name="onboarding_sender_help">Enter the exact sender name or number from the SMS app. Separate multiple senders with commas.</string>
+  <string name="onboarding_enable_import">Allow SMS and import</string>
+  <string name="onboarding_read_on">Reading existing SMS: allowed</string>
+  <string name="onboarding_read_off">Reading existing SMS: not allowed</string>
+  <string name="onboarding_receive_on">Receiving new SMS: allowed</string>
+  <string name="onboarding_receive_off">Receiving new SMS: not allowed</string>
+  <string name="onboarding_skip_sms">Skip for now</string>
+  <string name="onboarding_security_title">Protect your data</string>
+  <string name="onboarding_security_intro">You can add a PIN and use biometrics for extra access protection, now or later.</string>
+  <string name="onboarding_start">Start using Spese</string>
 </resources>

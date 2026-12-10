@@ -1,7 +1,7 @@
 package dev.spese.tracker
 
 import android.Manifest
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.content.Intent
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import java.math.BigDecimal
 import java.time.YearMonth
@@ -28,6 +29,7 @@ import androidx.core.view.WindowCompat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -92,6 +94,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             var theme by remember { mutableStateOf(Prefs.theme(this)) }
             var dynamic by remember { mutableStateOf(Prefs.dynamic(this)) }
             var secure by remember { mutableStateOf(Prefs.secure(this)) }
+            var onboardingStep by rememberSaveable { mutableIntStateOf(0) }
             var demo by remember { mutableStateOf(false) }
             val dark = when(theme) { "Light" -> false; "Dark" -> true; else -> isSystemInDarkTheme() }
             SpeseTheme(dark, dynamic) {
@@ -109,7 +112,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 Surface(Modifier.fillMaxSize()) {
                     if (storage != StorageState.READY) StorageGate(storage)
                     else if (!unlocked) LockScreen(this) { if (foreground) { unlocked = true; demo = false; OnlineLookup.setForeground(true) } }
-                    else if (onboarding) WelcomeScreen(this) { Prefs.finishOnboarding(this); onboarding=false; sessionVersion++; Widgets.refresh(this) }
+                    else if (onboarding) WelcomeScreen(this, onboardingStep, { onboardingStep = it }) { Prefs.finishOnboarding(this); onboarding=false; sessionVersion++; Widgets.refresh(this) }
                     else if (demo) DemoScreen { if(secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE); demo = false }
                     else key(sessionVersion) { Screen(foreground, theme, dynamic, secure, onTheme = { theme = it; Prefs.setTheme(this, it); Widgets.refresh(this) }, onDynamic = { dynamic = it; Prefs.setOption(this, "dynamic", it); Widgets.refresh(this) }, onSecure = { secure = it; Prefs.setOption(this, "secure", it) }, onDemo = { demo = true }, widgetAction = widgetAction, actionVersion = actionVersion, consumeAction = { widgetAction = "" }) }
                 }
@@ -152,6 +155,8 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
     var settingsSectionName by rememberSaveable { mutableStateOf(SettingsSection.ROOT.name) }
     val settingsSection = SettingsSection.valueOf(settingsSectionName)
     var settingsSearch by rememberSaveable { mutableStateOf("") }
+    // Keep an independent saved list position for each panel and settings section.
+    val panelStates = rememberSaveableStateHolder()
     var showAdd by remember { mutableStateOf(false) }
     var initialCash by remember { mutableStateOf(true) }
     val custom by remember { dao.customCategories() }.collectAsState(initial = emptyList())
@@ -302,8 +307,17 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 Page.entries.forEach { tab ->
-                    NavigationBarItem(selected = tab == page, onClick = { if (tab == Page.SETTINGS) { settingsSectionName = SettingsSection.ROOT.name; settingsSearch = "" }; pageName = tab.name },
-                        icon = { Glyph(tab.glyph, if (tab == page) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) },
+                    val selected = tab == page
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.14f else 1f,
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        label = "navigation icon"
+                    )
+                    NavigationBarItem(selected = selected, onClick = {
+                        if (tab == Page.SETTINGS && selected) settingsSectionName = SettingsSection.ROOT.name
+                        pageName = tab.name
+                    }, icon = { Glyph(tab.glyph, if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale }) },
                         label = { Text(pageText(tab.label), maxLines = 1) })
                 }
             }
@@ -314,14 +328,10 @@ fun Screen(foreground: Boolean, theme: String, dynamic: Boolean, secure: Boolean
                 text = { Text(androidx.compose.ui.res.stringResource(R.string.ui_new_expense_4bb4ad), fontWeight = FontWeight.SemiBold) }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
         }
     ) { pad ->
-        key(pageName, if (page == Page.SETTINGS) settingsSectionName else "") {
-            // Animate only the incoming panel, not the authentication boundary or outgoing controls.
-            val entrance = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { entrance.animateTo(1f, tween(durationMillis = 180, easing = FastOutSlowInEasing)) }
-            LazyColumn(Modifier.fillMaxSize().padding(pad).graphicsLayer {
-                alpha = 0.65f + 0.35f * entrance.value
-                translationY = 6.dp.toPx() * (1f - entrance.value)
-            }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (page == Page.HOME || page == Page.MOVEMENTS) 96.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val panelKey = if (page == Page.SETTINGS) "$pageName/$settingsSectionName" else pageName
+        panelStates.SaveableStateProvider(panelKey) {
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().padding(pad), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (page == Page.HOME || page == Page.MOVEMENTS) 96.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (page) {
                     Page.HOME -> {
                         item { SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_overview_0efc2e), androidx.compose.ui.res.stringResource(R.string.ui_track_your_daily_spending_d033a6)) }
