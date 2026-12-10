@@ -7,5 +7,6 @@ class ChecksTest {
     @Test
     fun allChecks() {
         parserChecks() // include categoryChecks(), onlineChecks() e walletChecks()
+        securityChecks()
     }
 }

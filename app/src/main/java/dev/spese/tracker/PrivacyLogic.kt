@@ -24,7 +24,9 @@ object SmsParser {
     private val declined = Regex("""\b(?:negat[oa]|rifiutat[oa]|non autorizzat[oa]|annullat[oa]|respint[oa]|fallit[oa])\b""", RegexOption.IGNORE_CASE)
     private val suffix = Regex("""\s+(?:con carta|carta|saldo|disp)\b.*$""", RegexOption.IGNORE_CASE)
     fun parse(body: String): Parsed? {
-        if (body.length > 8192 || !spend.containsMatchIn(body)) return null
+        if (body.length > 8192) return null
+        parseEnglish(body)?.let { return it }
+        if (!spend.containsMatchIn(body)) return null
         // The Info trailer is not part of the payment (may contain bank contact details).
         val payment = body.substringBeforeInfo()
         if (ignore.containsMatchIn(payment) || declined.containsMatchIn(payment)) return null
@@ -36,6 +38,17 @@ object SmsParser {
         val raw = merchantRx.find(payment, m.range.last + 1)?.groupValues?.get(1) ?: ""
         val merchant = normalizeMerchant(raw.replace(suffix, "").trim().trimEnd('.', ',', ';')).take(100).trim().ifBlank { "SCONOSCIUTO" }
         return Parsed(cents, merchant)
+    }
+    // Experimental English EUR-only format: explicit amount and delimited merchant. Other currencies are not guessed.
+    private fun parseEnglish(body: String): Parsed? {
+        if (!Regex("""\b(?:card purchase|card payment|purchase authorized|card transaction)\b""",RegexOption.IGNORE_CASE).containsMatchIn(body)) return null
+        if (Regex("""\b(?:declined|denied|failed|reversed|refund|withdrawal|otp|password|not authorized|unsuccessful)\b""",RegexOption.IGNORE_CASE).containsMatchIn(body)) return null
+        val englishNumber = """\d+(?:\.\d{1,2})?"""
+        val amount = Regex("""\bamount\s*:\s*(?:EUR\s+($englishNumber)|($englishNumber)\s+EUR)(?![\p{L}\d]|[.,]\d)""",RegexOption.IGNORE_CASE).find(body) ?: return null
+        val rawAmount = amount.groupValues.drop(1).firstOrNull { it.isNotBlank() } ?: return null
+        val cents = toCents(rawAmount)?.takeIf { it > 0 } ?: return null
+        val raw = Regex("""\b(?:merchant|at)\s*:\s*(.+?)(?=\s*[.;,]?\s*(?:info|balance|reference|card)\s*:|[;\r\n]|$)""",RegexOption.IGNORE_CASE).find(body,amount.range.last+1)?.groupValues?.get(1) ?: return null
+        return Parsed(cents, normalizeMerchant(raw.trim().trimEnd('.',',',';')).take(100).trim().ifBlank { "SCONOSCIUTO" })
     }
     private fun String.substringBeforeInfo(): String = Regex("""\s*[.;,]?\s*\binfo\s*:""", RegexOption.IGNORE_CASE).find(this)?.let { substring(0, it.range.first) } ?: this
 
@@ -60,10 +73,4 @@ fun smsKey(sender: String, body: String, sentAt: Long): String {
         return "v2:" + MessageDigest.getInstance("SHA-256").digest(data.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
-fun csvCell(value: String): String {
-    // Neutralize spreadsheet formulas, even after leading spaces.
-    val first = value.trimStart().firstOrNull()
-    val safe = if (first in listOf('=', '+', '-', '@') || value.firstOrNull() in listOf('\t', '\r', '\n')) "'$value" else value
-    return "\"" + safe.replace("\"", "\"\"") + "\""
-}
-
+fun csvCell(value: String): String = hardenedCsv(value)

@@ -50,14 +50,14 @@ class ReminderWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("cash", "Cash reminders", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel("cash", ctx.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val pi = PendingIntent.getActivity(
             ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val n = Notification.Builder(ctx, "cash")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Cash expenses")
-            .setContentText("Paid for something in cash? Log it before you forget.")
+            .setContentTitle(ctx.getString(R.string.notification_title))
+            .setContentText(ctx.getString(R.string.notification_detail))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(pi)
             .setAutoCancel(true)

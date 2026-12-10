@@ -51,7 +51,7 @@ object Ingest {
                 dao.priorCategories(parsed.merchant).singleOrNull()?.takeIf { it in Categorizer.categories } ?: suggestion.category
             else suggestion.category
             if (existing != null) {
-                if (existing.manualEdited || existing.amountCents != parsed.cents || existing.isCash) return@withTransaction Change.NONE
+                if (existing.currency != "EUR" || existing.manualEdited || existing.amountCents != parsed.cents || existing.isCash) return@withTransaction Change.NONE
                 // Never overwrite a renamed merchant or a manually protected category.
                 if (existing.merchant == "SCONOSCIUTO" && parsed.merchant != "SCONOSCIUTO") {
                     return@withTransaction if (dao.recover(existing.id, parsed.merchant, category, eligible, parsed.cents) > 0) Change.RECOVERED else Change.NONE

@@ -1,8 +1,8 @@
-# Spese
+# SpeseTracker
 
-An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only. No account, no cloud**.
+An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only: no account, no cloud**.
 
-> Status: **beta (0.5.0)**. It works, but the SMS reader has only been verified against one bank SMS format, and bank SMS are currently expected in Italian: see [Supported banks](#supported-banks).
+> Status: **0.6.0-beta.2 candidate**. The previous beta built successfully and was tested on Android 17 by the maintainer; beta.2 still requires its own Android build and device validation. See [release notes](docs/RELEASE_0.6.0-beta.2.md).
 
 <!-- Add 3-4 screenshots here, for example:
 <img src="docs/screenshots/home.png" width="240"> -->
@@ -15,11 +15,13 @@ An **open source** Android app that keeps track of your card and cash spending, 
 - **Statistics**: monthly total, budget, projection, comparison with last month, breakdown by category and by payment method.
 - **Possible duplicates** between a manual expense and an SMS, to confirm by hand.
 - **Home screen widgets** (quick add, budget, wallet, recent transactions).
-- **CSV export**, light/dark theme and dynamic colors (Android 12+).
+- **Native Excel (XLSX) and CSV export**, with optional exclusion of names and notes. Both are unencrypted.
+- **Password-encrypted portable backups**, app PIN and optional strong biometrics, currency-specific ledgers and expanded English/Italian localization.
+- Light/dark theme, dynamic colors (Android 12+) and subtle panel transitions.
 
 ## Privacy in short
 
-Your data stays in a database on your phone. There is no telemetry and no advertising. Online merchant recognition is **optional and off by default**. Details in [PRIVACY.md](PRIVACY.md).
+Your data stays in a database on your phone unless you choose to export it. The database is not separately encrypted by the app. There is no telemetry and no advertising. Online merchant recognition is **optional and off by default**. Details in [PRIVACY.md](PRIVACY.md).
 
 ## How to build it
 
@@ -32,13 +34,17 @@ Requirements: Android 8.0 or later (minSdk 26), compileSdk/targetSdk 34, Gradle 
 
 ## First launch
 
-Open the settings, type the **exact sender name** of your bank's SMS (as shown in your Messages app) and press *Import SMS*. With no sender configured, the app reads no messages at all.
+Complete the initial currency/security setup. Open the settings, type the **exact sender name** of your bank's SMS (as shown in your Messages app) and press *Import SMS*. With no sender configured, the app reads no messages at all.
 
 ## Installing an APK from GitHub
 
 1. Download the APK from the [Releases](../../releases) page and allow "Install unknown apps" for your browser or file manager.
-2. If Play Protect warns you, tap **More details → Install anyway**.
+2. Verify the publisher and APK signature/checksum. Do not ignore a Play Protect warning: investigate the cause before installing.
 3. If the SMS permission is greyed out (Android 13+, and more strictly on 15+): `Settings > Apps > SpeseTracker > ⋮ > Allow restricted settings`, then grant the SMS permission.
+
+## Updating from 0.5.0
+
+See [Upgrade guide](docs/UPGRADE_0.6.0.md). Keep your app installed, preserve its signing key, and test the database migration on synthetic data first.
 
 ## Supported banks
 
@@ -48,14 +54,16 @@ The SMS reader is currently verified on messages like this (anonymized example):
 Autorizzato utilizzo Carta ***XXXX Importo: 12,50 EUR, per: MERCHANT NAME. Info: XXXXXXXX
 ```
 
-The parser is written for **Italian-language** bank SMS. SMS formats differ from bank to bank: if yours is not recognized, **opening an issue or a pull request is the best way to help**. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The parser primarily supports **Italian-language** EUR bank SMS, with experimental English EUR support. SMS formats differ from bank to bank: if yours is not recognized, **opening an issue or a pull request is the best way to help**. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Tests
 
 ```
-gradle testDebugUnitTest           # checks for parser, categories, privacy, wallet
+./gradlew testDebugUnitTest lintDebug assembleDebug  # use gradlew.bat on Windows
 python3 tools/migration_check.py   # SQLite checks for the database migrations
 ```
+
+For an optional runtime dependency audit, see [beta.2 release notes](docs/RELEASE_0.6.0-beta.2.md).
 
 On GitHub they run automatically on every change (`.github/workflows`). They do not replace testing on a real phone.
 

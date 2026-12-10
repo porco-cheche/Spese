@@ -1,3 +1,21 @@
+## 0.6.0-beta.2 — UI and security polish
+
+- Subtle 180 ms panel transitions and PIN verification progress indicator; unchanged cryptographic parameters.
+- Ignore authentication callbacks from a previous stopped activity; keep lock boundary immediate.
+- Expanded English/Italian localization, widget labels and targeted lint cleanup.
+- Optional resolved runtime dependency inventory and OSV advisory check; dependency versions unchanged.
+- No database or backup format migration. Native encrypted XLSX and SQLCipher remain pending.
+
+## 0.6.0 — Security & Internationalization (beta candidate)
+
+- Native XLSX export and hardened CSV export, optional merchant names and notes.
+- Password-encrypted portable logical backups and empty-database restore.
+- App PIN, optional strong biometric unlock, immediate background lock and widget redaction.
+- First-launch setup, currency-specific ledgers, partial English/Italian localization.
+- Room v3 to v4 migration; all previous amounts remain EUR.
+- Experimental English EUR SMS parsing; CI lint and checksums, security policy and dependency update configuration.
+- Pending: native Excel password encryption, SQLCipher, full localization and Android device validation.
+
 # Changelog
 
 Full notes for each version are in [docs/](docs/).

@@ -37,22 +37,31 @@ object Widgets {
         val manager = AppWidgetManager.getInstance(ctx)
         types.forEach { cls -> manager.getAppWidgetIds(ComponentName(ctx, cls)).forEach { id ->
             val views = RemoteViews(ctx.packageName, R.layout.widget_summary)
-            views.setTextViewText(R.id.widget_title, "SpeseTracker")
-            views.setTextViewText(R.id.widget_value, "Data hidden")
-            views.setTextViewText(R.id.widget_detail, "Local update")
-            views.setTextViewText(R.id.widget_first, "Open")
-            views.setTextViewText(R.id.widget_second, "Transactions")
+            views.setTextViewText(R.id.widget_title, ctx.getString(R.string.app_name))
+            views.setTextViewText(R.id.widget_value, ctx.getString(R.string.widget_data_hidden))
+            views.setTextViewText(R.id.widget_detail, ctx.getString(R.string.widget_local_update))
+            views.setViewVisibility(R.id.widget_value, android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.widget_detail, android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.widget_progress, android.view.View.GONE)
+            views.setTextViewText(R.id.widget_first, ctx.getString(R.string.widget_open))
+            views.setTextViewText(R.id.widget_second, ctx.getString(R.string.widget_transactions))
             views.setOnClickPendingIntent(R.id.widget_first, action(ctx, id, 0, "OPEN"))
             views.setOnClickPendingIntent(R.id.widget_second, action(ctx, id, 1, "MOVEMENTS"))
             manager.updateAppWidget(id, views)
         } }
     }
+    fun lockChanged(ctx: Context) {
+        synchronized(privacyLock) { if(AppLock.enabled(ctx)) redactImmediately(ctx) }
+        refresh(ctx)
+    }
     fun action(ctx: Context, id: Int, slot: Int, action: String): PendingIntent = PendingIntent.getActivity(ctx, id * 4 + slot,
         Intent(ctx, MainActivity::class.java).setAction("dev.spese.tracker.$action").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     suspend fun render(ctx: Context) {
+        synchronized(privacyLock) { if(AppLock.enabled(ctx)) { redactImmediately(ctx); return } }
         val manager = AppWidgetManager.getInstance(ctx)
         val db = (ctx.applicationContext as SpeseApp).db
-        val (expenses, cash) = db.withTransaction { db.dao().snapshot() to db.dao().cashSnapshot() }
+        val code = Prefs.currency(ctx)
+        val (expenses, cash) = db.withTransaction { db.dao().snapshot().filter { it.currency == code } to db.dao().cashSnapshot().filter { it.currency == code } }
         val zone = ZoneId.systemDefault()
         val month = YearMonth.now()
         val from = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -67,16 +76,17 @@ object Widgets {
         val foreground = if(dynamic) ctx.getColor(if(dark) android.R.color.system_accent1_50 else android.R.color.system_accent1_900) else android.graphics.Color.parseColor(if(dark) "#E3F0E9" else "#104B3D")
         types.forEachIndexed { index, cls -> manager.getAppWidgetIds(ComponentName(ctx, cls)).forEach { id ->
             synchronized(privacyLock) {
+            if(AppLock.enabled(ctx) || Prefs.currency(ctx) != code) { redactImmediately(ctx); return }
             // Re-read privacy immediately before publishing every widget.
-            fun money(v: Long) = if(Prefs.hideAmounts(ctx)) "••• €" else v.money()
+            fun money(v: Long) = if(Prefs.hideAmounts(ctx)) "•••" else LedgerCurrency.format(v, code)
             val views = RemoteViews(ctx.packageName, R.layout.widget_summary)
             val title: String; val value: String; val detail: String; val first: String; val second: String; val a: String; val b: String
             when(index) {
-                0 -> { title = "New expense"; value = ""; detail = ""; first = "Cash"; second = "Card"; a = "CASH"; b = "CARD" }
-                1 -> { title = "Monthly budget"; value = money(total); val budget = Prefs.budgetCents(ctx); detail = if(budget > 0) "Remaining: ${money(budget - total)}" else "No budget set"; first = "New expense"; second = "Open"; a = "CASH"; b = "OPEN" }
-                2 -> { title = "Wallet"; value = balance?.let { money(it) } ?: "Not set up"; detail = "Estimated balance"; first = "Adjust"; second = "Expense"; a = "WALLET"; b = "CASH" }
-                3 -> { title = "Card and cash"; value = "Cash: ${money(cashTotal)}"; detail = "Card: ${money(total - cashTotal)}"; first = "Cash"; second = "Card"; a = "CASH"; b = "CARD" }
-                else -> { title = "Recent transactions"; value = ""; detail = expenses.take(4).joinToString("\n") { e -> "${if(Prefs.hideMerchants(ctx)) if(e.isCash) "Cash" else "Card" else OfflineCategories.merchantLabel(e.merchant).take(28)} · ${money(e.amountCents)}" }.ifBlank { "No transactions" }; first = "Transactions"; second = "New expense"; a = "MOVEMENTS"; b = "CASH" }
+                0 -> { title = ctx.getString(R.string.widget_new_expense); value = ""; detail = ""; first = ctx.getString(R.string.widget_cash); second = ctx.getString(R.string.widget_card); a = "CASH"; b = "CARD" }
+                1 -> { title = ctx.getString(R.string.widget_budget); value = money(total); val budget = Prefs.budgetCents(ctx); detail = if(budget > 0) ctx.getString(R.string.widget_remaining, money(budget - total)) else ctx.getString(R.string.widget_no_budget); first = ctx.getString(R.string.widget_new_expense); second = ctx.getString(R.string.widget_open); a = "CASH"; b = "OPEN" }
+                2 -> { title = ctx.getString(R.string.widget_wallet); value = balance?.let { money(it) } ?: ctx.getString(R.string.widget_not_setup); detail = ctx.getString(R.string.widget_estimated); first = ctx.getString(R.string.widget_adjust); second = ctx.getString(R.string.widget_expense); a = "WALLET"; b = "CASH" }
+                3 -> { title = ctx.getString(R.string.widget_split); value = ctx.getString(R.string.widget_cash_amount, money(cashTotal)); detail = ctx.getString(R.string.widget_card_amount, money(total - cashTotal)); first = ctx.getString(R.string.widget_cash); second = ctx.getString(R.string.widget_card); a = "CASH"; b = "CARD" }
+                else -> { title = ctx.getString(R.string.widget_recent); value = ""; detail = expenses.take(4).joinToString("\n") { e -> "${if(Prefs.hideMerchants(ctx)) if(e.isCash) ctx.getString(R.string.widget_cash) else ctx.getString(R.string.widget_card) else UiLabels.merchant(ctx,e.merchant).take(28)} · ${money(e.amountCents)}" }.ifBlank { ctx.getString(R.string.widget_no_transactions) }; first = ctx.getString(R.string.widget_transactions); second = ctx.getString(R.string.widget_new_expense); a = "MOVEMENTS"; b = "CASH" }
             }
             views.setInt(R.id.widget_root, "setBackgroundColor", background)
             listOf(R.id.widget_title, R.id.widget_value, R.id.widget_detail, R.id.widget_first, R.id.widget_second).forEach { views.setTextColor(it, foreground) }

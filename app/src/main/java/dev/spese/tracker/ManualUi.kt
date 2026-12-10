@@ -37,41 +37,41 @@ fun ExpenseEditor(dao: ExpenseDao, categories: List<String>, existing: Expense?,
     val cents = SmsParser.toCents(amount)?.takeIf { it > 0 }
     val picked = cat ?: suggested
     BackHandler { onClose() }
-    Scaffold(topBar = { TopAppBar(title = { Text(if(existing == null) "New expense" else "Edit expense") }, navigationIcon = { TextButton(onClick = onClose) { Text("Back") } }) }, bottomBar = {
+    Scaffold(topBar = { TopAppBar(title = { Text(if(existing == null) androidx.compose.ui.res.stringResource(R.string.ui_new_expense_4bb4ad) else androidx.compose.ui.res.stringResource(R.string.ui_edit_expense_5b77ee)) }, navigationIcon = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.back)) } }) }, bottomBar = {
         Surface(tonalElevation = 2.dp) { Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
             Button(enabled = cents != null && !saved, onClick = {
                 val value = cents ?: return@Button
                 saved = true
                 val timestamp = if(existing != null && date == originalDate) existing.timestamp else if(date == LocalDate.now()) System.currentTimeMillis() else date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
-                onSave(Expense(id = existing?.id ?: 0L, amountCents = value, merchant = normalized, category = picked, isCash = cash, timestamp = timestamp, smsKey = existing?.smsKey, categoryLocked = cat != null, merchantLocked = existing != null, lookupEligible = false, note = note.trim(), manualEdited = existing != null), learn && cat != null)
-            }, modifier = Modifier.fillMaxWidth()) { Text(if(existing == null) "Save expense" else "Save changes") }
+                onSave(Expense(id = existing?.id ?: 0L, amountCents = value, merchant = normalized, category = picked, isCash = cash, timestamp = timestamp, smsKey = existing?.smsKey, categoryLocked = cat != null, merchantLocked = existing != null, lookupEligible = false, note = note.trim(), manualEdited = existing != null, currency = existing?.currency ?: LedgerCurrency.selected), learn && cat != null)
+            }, modifier = Modifier.fillMaxWidth()) { Text(if(existing == null) androidx.compose.ui.res.stringResource(R.string.ui_save_expense_0402d1) else androidx.compose.ui.res.stringResource(R.string.ui_save_changes_179359)) }
         } }
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OutlinedTextField(amount, { amount = it.take(24) }, label = { Text("Amount (€)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("Payment method", style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(amount, { amount = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.amount_currency, LedgerCurrency.selected)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(androidx.compose.ui.res.stringResource(R.string.ui_payment_method_0e55fb), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(true, false).forEach { method ->
-                FilterChip(selected = cash == method, onClick = { cash = method }, label = { Text(if(method) "Cash" else "Card") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = cash == method, onClick = { cash = method }, label = { Text(if(method) androidx.compose.ui.res.stringResource(R.string.ui_cash_758ec5) else androidx.compose.ui.res.stringResource(R.string.ui_card_4d4ce7)) }, modifier = Modifier.weight(1f))
             } }
-            OutlinedTextField(merchant, { merchant = it.take(100) }, label = { Text("Merchant or description") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Text("Category", style = MaterialTheme.typography.titleMedium)
-            FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text("Automatic · ${OfflineCategories.label(suggested)}") })
+            OutlinedTextField(merchant, { merchant = it.take(100) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_merchant_or_description_20b05d)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(androidx.compose.ui.res.stringResource(R.string.ui_category_a3c686), style = MaterialTheme.typography.titleMedium)
+            FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text(androidx.compose.ui.res.stringResource(R.string.automatic_category, localizedCategory(suggested))) })
             categories.chunked(2).forEach { pair -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { c -> Card(onClick = { cat = c }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = if(picked == c) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)) {
-                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CategoryIcon(c, true); Text(OfflineCategories.label(c), Modifier.weight(1f)); if(picked == c) Text("✓") }
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CategoryIcon(c, true); Text(localizedCategory(c), Modifier.weight(1f)); if(picked == c) Text("✓") }
                 } }; if(pair.size == 1) Spacer(Modifier.weight(1f))
             } }
-            if(cat != null && OfflineCategories.canLearn(normalized)) SettingSwitch("Remember category", "For future payments with the same name", learn) { learn = it }
-            OutlinedButton(onClick = { datePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Date: ${date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"))}") }
-            OutlinedTextField(note, { note = it.take(500) }, label = { Text("Personal notes (stored locally only)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-            if(existing?.smsKey != null) Text("Source: SMS · the original identifier is kept.", style = MaterialTheme.typography.bodySmall)
-            onGoogle?.let { OutlinedButton(onClick = it) { Text("Look up with Google Places") } }
-            onDelete?.let { TextButton(onClick = it) { Text("Delete transaction", color = MaterialTheme.colorScheme.error) } }
+            if(cat != null && OfflineCategories.canLearn(normalized)) SettingSwitch(androidx.compose.ui.res.stringResource(R.string.ui_remember_category_6dbd0e), androidx.compose.ui.res.stringResource(R.string.ui_for_future_payments_with_the_same_na_b05c6f), learn) { learn = it }
+            OutlinedButton(onClick = { datePicker = true }, modifier = Modifier.fillMaxWidth()) { Text(androidx.compose.ui.res.stringResource(R.string.date_value, date.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")))) }
+            OutlinedTextField(note, { note = it.take(500) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_personal_notes_stored_locally_only_8ed07b)) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+            if(existing?.smsKey != null) Text(androidx.compose.ui.res.stringResource(R.string.ui_source_sms_the_original_identifier_i_d823e7), style = MaterialTheme.typography.bodySmall)
+            onGoogle?.let { OutlinedButton(onClick = it) { Text(androidx.compose.ui.res.stringResource(R.string.ui_look_up_with_google_places_380faa)) } }
+            onDelete?.let { TextButton(onClick = it) { Text(androidx.compose.ui.res.stringResource(R.string.ui_delete_transaction_8baf93), color = MaterialTheme.colorScheme.error) } }
         }
     }
     if(datePicker) {
         val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(onDismissRequest = { datePicker = false }, confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().coerceAtMost(LocalDate.now()) }; datePicker = false }) { Text("OK") } }, dismissButton = { TextButton(onClick = { datePicker = false }) { Text("Cancel") } }) { DatePicker(state) }
+        DatePickerDialog(onDismissRequest = { datePicker = false }, confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().coerceAtMost(LocalDate.now()) }; datePicker = false }) { Text(androidx.compose.ui.res.stringResource(R.string.ui_ok_9ce3bd)) } }, dismissButton = { TextButton(onClick = { datePicker = false }) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } }) { DatePicker(state) }
     }
 }
 
@@ -87,12 +87,12 @@ fun SettingSwitch(title: String, detail: String, checked: Boolean, change: (Bool
 fun WalletDialog(initial: Boolean, onClose: () -> Unit, onSave: (Long, String) -> Unit) {
     var amount by remember { mutableStateOf("") }; var subtract by remember { mutableStateOf(false) }; var label by remember { mutableStateOf("") }
     val cents = SmsParser.toCents(amount)?.takeIf { initial || it > 0 }
-    AlertDialog(onDismissRequest = onClose, title = { Text(if(initial) "Opening balance" else "Cash change") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if(initial) "Enter the cash you have now. The balance accounts for expenses recorded from this moment on." else "A withdrawal or adjustment is not counted as a purchase. Record any expenses separately.")
-        if(!initial) Row { FilterChip(!subtract, { subtract = false }, label = { Text("Add") }); Spacer(Modifier.width(8.dp)); FilterChip(subtract, { subtract = true }, label = { Text("Subtract") }) }
-        OutlinedTextField(amount, { amount = it.take(24) }, label = { Text("Amount (€)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        if(!initial) OutlinedTextField(label, { label = it.take(100) }, label = { Text("Reason") }, singleLine = true)
-    } }, confirmButton = { Button(enabled = cents != null, onClick = { cents?.let { onSave(if(subtract) -it else it, if(initial) "Opening balance" else label.trim().ifBlank { "Cash adjustment" }) } }) { Text("Save") } }, dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
+    AlertDialog(onDismissRequest = onClose, title = { Text(if(initial) androidx.compose.ui.res.stringResource(R.string.ui_opening_balance_7622a7) else androidx.compose.ui.res.stringResource(R.string.ui_cash_change_e88e53)) }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if(initial) androidx.compose.ui.res.stringResource(R.string.wallet_opening_help) else androidx.compose.ui.res.stringResource(R.string.wallet_change_help))
+        if(!initial) Row { FilterChip(!subtract, { subtract = false }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_add_61cc55)) }); Spacer(Modifier.width(8.dp)); FilterChip(subtract, { subtract = true }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_subtract_ae5f61)) }) }
+        OutlinedTextField(amount, { amount = it.take(24) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.amount_currency, LedgerCurrency.selected)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+        if(!initial) OutlinedTextField(label, { label = it.take(100) }, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_reason_f219cc)) }, singleLine = true)
+    } }, confirmButton = { Button(enabled = cents != null, onClick = { cents?.let { onSave(if(subtract) -it else it, if(initial) "Opening balance" else label.trim().ifBlank { "Cash adjustment" }) } }) { Text(androidx.compose.ui.res.stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } })
 }
 
 @Composable
@@ -102,11 +102,11 @@ fun CustomCategoryDialog(existing: CustomCategory?, categories: List<String>, on
     var color by remember { mutableLongStateOf(existing?.color ?: colors.first()) }
     var glyph by remember { mutableStateOf(existing?.glyph ?: "Altro") }
     val clean = name.trim(); val valid = clean.length in 1..30 && (existing != null || (categories + categories.map { OfflineCategories.label(it) } + "All").none { it.equals(clean, true) })
-    AlertDialog(onDismissRequest = onClose, title = { Text(if(existing == null) "New category" else "Category appearance") }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(name, { name = it.take(30) }, enabled = existing == null, label = { Text("Name") }, singleLine = true)
-        Text("Color"); colors.chunked(4).forEach { group -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { group.forEach { c -> FilterChip(selected = c == color, onClick = { color = c }, label = { Text("●", color = Color(c.toInt())) }) } } }
-        Text("Icon"); OfflineCategories.categories.chunked(2).forEach { group -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { group.forEach { g -> FilterChip(selected = g == glyph, onClick = { glyph = g }, label = { Text(OfflineCategories.label(g)) }, leadingIcon = { Glyph(g, MaterialTheme.colorScheme.primary, Modifier.size(18.dp)) }) } } }
-    } }, confirmButton = { Button(enabled = valid, onClick = { onSave(CustomCategory(clean, color, glyph)) }) { Text("Save") } }, dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
+    AlertDialog(onDismissRequest = onClose, title = { Text(if(existing == null) androidx.compose.ui.res.stringResource(R.string.ui_new_category_f41ff0) else androidx.compose.ui.res.stringResource(R.string.ui_category_appearance_daa269)) }, text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(name, { name = it.take(30) }, enabled = existing == null, label = { Text(androidx.compose.ui.res.stringResource(R.string.ui_name_709a23)) }, singleLine = true)
+        Text(androidx.compose.ui.res.stringResource(R.string.ui_color_1d0c83)); colors.chunked(4).forEach { group -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { group.forEach { c -> FilterChip(selected = c == color, onClick = { color = c }, label = { Text("●", color = Color(c.toInt())) }) } } }
+        Text(androidx.compose.ui.res.stringResource(R.string.ui_icon_716f63)); OfflineCategories.categories.chunked(2).forEach { group -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { group.forEach { g -> FilterChip(selected = g == glyph, onClick = { glyph = g }, label = { Text(localizedCategory(g)) }, leadingIcon = { Glyph(g, MaterialTheme.colorScheme.primary, Modifier.size(18.dp)) }) } } }
+    } }, confirmButton = { Button(enabled = valid, onClick = { onSave(CustomCategory(clean, color, glyph)) }) { Text(androidx.compose.ui.res.stringResource(R.string.save)) } }, dismissButton = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.cancel)) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,12 +114,12 @@ fun CustomCategoryDialog(existing: CustomCategory?, categories: List<String>, on
 fun DemoScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val fake = remember { listOf(Expense(1, 170, "TRENITALIA", "Trasporti", false, 0), Expense(2, 519, "UNICOOP", "Spesa", false, 0), Expense(3, 1250, "PRANZO", "Ristoranti", true, 0), Expense(4, 690, "AMAZON", "Shopping", false, 0)) }
-    Scaffold(topBar = { TopAppBar(title = { Text("SpeseTracker · Demo") }, actions = { TextButton(onClick = onClose) { Text("Exit") } }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("SpeseTracker · Demo") }, actions = { TextButton(onClick = onClose) { Text(androidx.compose.ui.res.stringResource(R.string.ui_exit_f83b6f)) } }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Demo data · no access to the real database", color = MaterialTheme.colorScheme.primary)
-            MonthlyCard("Sample month", fake.sumOf { it.amountCents }, 75000, fake.size)
+            Text(androidx.compose.ui.res.stringResource(R.string.ui_demo_data_no_access_to_the_real_data_1a5548), color = MaterialTheme.colorScheme.primary)
+            MonthlyCard(androidx.compose.ui.res.stringResource(R.string.demo_month), fake.sumOf { it.amountCents }, 75000, fake.size)
             PaymentBreakdown(fake)
-            SectionHeading("Recent transactions")
+            SectionHeading(androidx.compose.ui.res.stringResource(R.string.ui_recent_transactions_29da63))
             fake.forEach { ExpenseRow(it) {} }
             CategoryCard(fake.groupBy { it.category }.mapValues { it.value.sumOf { e -> e.amountCents } }.entries.toList(), fake.sumOf { it.amountCents })
         }
