@@ -1,82 +1,117 @@
 # Spese
 
-An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only: no account, no cloud**.
+Spese is an open-source Android app that automatically tracks card expenses from bank SMS messages and lets you manage cash spending, budgets and transaction history. It is designed to work locally, without an account, advertising or a cloud backend.
 
-> Status: **0.6.0-beta.2 candidate**. The previous beta built successfully and was tested on Android 17 by the maintainer; beta.2 still requires its own Android build and device validation. See [release notes](docs/RELEASE_0.6.0-beta.2.md).
+**Current version: 0.6.0-beta.4 (pre-release)** — [Download from GitHub Releases](../../releases).
 
-<!-- Add 3-4 screenshots here, for example:
-<img src="docs/screenshots/home.png" width="240"> -->
+<!-- Add current screenshots here when available. -->
 
-## What it does
+## Features
 
-- **Automatic card expenses**: reads your bank's SMS (only from the senders you choose) and records amount and merchant.
-- **Cash**: quick entry, a cash wallet with an estimated balance, and reminders during the day.
-- **Smart categories**: recognizes many merchants offline, learns from your corrections, and lets you create custom categories.
-- **Statistics**: monthly total, budget, projection, comparison with last month, breakdown by category and by payment method.
-- **Possible duplicates** between a manual expense and an SMS, to confirm by hand.
-- **Home screen widgets** (quick add, budget, wallet, recent transactions).
-- **Native Excel (XLSX) and CSV export**, with optional exclusion of names and notes. Both are unencrypted.
-- **Password-encrypted portable backups**, app PIN and optional strong biometrics, currency-specific ledgers and expanded English/Italian localization.
-- Light/dark theme, dynamic colors (Android 12+) and subtle panel transitions.
+- Automatic expense tracking from bank SMS, limited to the senders you authorize. You can import existing messages or record new transactions as they arrive.
+- Manual card and cash expenses, a cash wallet, custom categories and duplicate detection.
+- Offline merchant recognition that learns from your corrections, with optional online lookups.
+- Monthly budgets, spending projections, comparisons and statistics by category and payment method.
+- Currency-specific ledgers, home screen widgets and reminders.
+- Encrypted local storage, optional app PIN and biometric authentication, and password-encrypted backups.
+- Excel (.xlsx) and CSV export, English and Italian interfaces, light and dark themes, and Material You dynamic colors on Android 12 and later.
 
-## Privacy in short
+## What's new in 0.6.0-beta.4
 
-Your data stays in a database on your phone unless you choose to export it. The database is not separately encrypted by the app. There is no telemetry and no advertising. Online merchant recognition is **optional and off by default**. Details in [PRIVACY.md](PRIVACY.md).
+Previously known as SpeseTracker, the app is now simply called Spese. The local database is encrypted by default using SQLCipher and a per-installation key protected by Android Keystore.
 
-## How to build it
+Settings have been reorganized into searchable categories with dedicated submenus. Scroll positions are preserved when navigating back, and animations now focus on the bottom navigation icons rather than entire screens.
 
-1. Install [Android Studio](https://developer.android.com/studio).
-2. Download the project (**Code → Download ZIP** on GitHub, or `git clone`) and open it with `File > Open`, choosing the folder that directly contains `settings.gradle.kts`.
-3. In `Settings > Build, Execution, Deployment > Build Tools > Gradle`, set **Gradle JDK = 17** (jbr-17).
-4. Wait for the Gradle sync (the first time it downloads several libraries), connect your phone with USB debugging on, and press ▶.
+The first-launch setup has also been redesigned to make SMS import easier to discover and configure. Manual expense tracking remains available without granting SMS permissions.
 
-Requirements: Android 8.0 or later (minSdk 26), compileSdk/targetSdk 34, Gradle 8.7.
+## Getting started
 
-## First launch
+Download the APK from [Releases](../../releases). Verify its source and signature before installing. If Android or Google Play Protect displays a security warning, investigate it before proceeding.
 
-Complete the initial currency/security setup. Open the settings, type the **exact sender name** of your bank's SMS (as shown in your Messages app) and press *Import SMS*. With no sender configured, the app reads no messages at all.
+On first launch, choose your currency and, if desired, configure SMS import. Enter the exact sender name used by your bank (as shown in your messaging app), then grant the requested permissions. Spese can import compatible EUR payment messages from the last 90 days and record new messages from authorized senders. You can skip this step and configure it later under **Settings → Bank SMS & transactions**.
 
-## Installing an APK from GitHub
+The final setup step lets you configure an optional PIN and biometric authentication. Database encryption is enabled even if you leave app locking disabled.
 
-1. Download the APK from the [Releases](../../releases) page and allow "Install unknown apps" for your browser or file manager.
-2. Verify the publisher and APK signature/checksum. Do not ignore a Play Protect warning: investigate the cause before installing.
-3. If the SMS permission is greyed out (Android 13+, and more strictly on 15+): `Settings > Apps > SpeseTracker > ⋮ > Allow restricted settings`, then grant the SMS permission.
+## Privacy and security
 
-## Updating from 0.5.0
+Transaction records are stored in a local SQLCipher database with AES-256 encryption. A randomly generated database passphrase is protected using a separate Android Keystore key. There is no fallback to an unencrypted database.
 
-See [Upgrade guide](docs/UPGRADE_0.6.0.md). Keep your app installed, preserve its signing key, and test the database migration on synthetic data first.
+Spese does not retain the full text of imported SMS messages. It stores transaction details and a deduplication key. There is no telemetry, advertising or mandatory account. Online merchant recognition through Wikidata or the experimental Google Places integration is optional and disabled by default; enabling a lookup sends the merchant name to the relevant service.
+
+Portable `.stbackup` files are password-encrypted using AES-256-GCM. Ordinary Excel and CSV exports are **not encrypted**. Database encryption does not cover every preference, the original SMS in your messaging app, or external copies of exported data. It protects stored database files, but does not guarantee security on a compromised device. The app has not undergone an independent security audit.
+
+See [Privacy policy](PRIVACY.md) and [Security policy](SECURITY.md) for details.
+
+## Updating
+
+**Important for users of beta.2 or earlier:** the transition to encrypted storage introduced in beta.3 is a breaking change. The old plaintext database is not automatically migrated or deleted. If it is detected, Spese will require an explicit reset before using the new database.
+
+If your installed version supports encrypted backups, create a `.stbackup` file, keep it outside the app's private storage and verify it before resetting the app. You can restore the backup into an empty database. If you only have CSV export, remember that it is not a restorable backup. Clearing app storage or uninstalling deletes local data and preferences.
+
+Updates from a working beta.3 installation do not require a database reset. Android requires the same compatible signing certificate for in-place updates. The application ID remains `dev.spese.tracker` despite the name change.
 
 ## Supported banks
 
-The SMS reader is currently verified on messages like this (anonymized example):
+Spese primarily supports Italian-language EUR bank SMS, with experimental English EUR support. An example of a compatible message (anonymized):
 
-```
+```text
 Autorizzato utilizzo Carta ***XXXX Importo: 12,50 EUR, per: MERCHANT NAME. Info: XXXXXXXX
 ```
 
-The parser primarily supports **Italian-language** EUR bank SMS, with experimental English EUR support. SMS formats differ from bank to bank: if yours is not recognized, **opening an issue or a pull request is the best way to help**. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Formats vary between banks. If your messages are not recognized, open an issue or submit a pull request with an anonymized sample. Do not include real card numbers, account details or other personal information.
 
-## Tests
+## Building from source
 
+Requirements: JDK 17, Android SDK 34 and the included Gradle 8.7 wrapper. The app supports Android 8.0 (API 26) and later; the current target SDK is 34.
+
+Clone or download the repository, open the project root in [Android Studio](https://developer.android.com/studio), select JDK 17 as the Gradle JDK and sync the project. Alternatively, build from the command line:
+
+```sh
+./gradlew assembleDebug
 ```
-./gradlew testDebugUnitTest lintDebug assembleDebug  # use gradlew.bat on Windows
-python3 tools/migration_check.py   # SQLite checks for the database migrations
+
+On Windows (PowerShell):
+
+```powershell
+.\gradlew.bat assembleDebug
 ```
 
-For an optional runtime dependency audit, see [beta.2 release notes](docs/RELEASE_0.6.0-beta.2.md).
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Public release APKs should be signed with the project's release key.
 
-On GitHub they run automatically on every change (`.github/workflows`). They do not replace testing on a real phone.
+## Testing
 
-## Documentation
+```sh
+./gradlew testDebugUnitTest lintDebug assembleDebug
+python3 tools/migration_check.py
+```
 
-- [CHANGELOG.md](CHANGELOG.md): version history
-- [docs/RELEASE_0.5.0.md](docs/RELEASE_0.5.0.md): detailed 0.5.0 notes
-- [docs/TECHNICAL_NOTES.md](docs/TECHNICAL_NOTES.md): security choices, limits and residual risks
+Use `gradlew.bat` on Windows. With a test device or emulator connected, run `./gradlew connectedDebugAndroidTest` to exercise the Android instrumentation tests, including the encrypted database test.
 
-## A note on SMS permissions
+The runtime dependency graph can also be checked against the OSV vulnerability database:
 
-Google Play heavily restricts apps that read SMS, so this app is meant to be distributed through GitHub (APK) and, in the future, F-Droid.
+```sh
+./gradlew -I tools/dependency_inventory.init.gradle :app:securityDependencyInventory
+python3 tools/check_dependencies.py build/security-dependencies.json
+```
+
+GitHub Actions runs build, lint and unit tests, together with the SQLite migration checks. These checks complement, rather than replace, testing on a real device. A dependency scan with no advisory matches is not a guarantee of security.
+
+## Project status and distribution
+
+Spese is currently in beta and is distributed through GitHub Releases. SMS permissions are central to the app's functionality, and Android may restrict these permissions for sideloaded applications.
+
+F-Droid distribution is planned, but the app is not yet listed there. Before the stable 0.6.0 release, the project aims to improve security testing, review permissions and dependencies, and complete the remaining backup and export work. Password-protected Excel export and automatic encrypted backups are not yet implemented.
+
+## Documentation and contributions
+
+- [Changelog](CHANGELOG.md)
+- [Beta.3 storage and settings notes](docs/RELEASE_0.6.0-beta.3.md)
+- [Beta.4 device test plan](docs/BETA4_TEST.md)
+- [Technical notes](docs/TECHNICAL_NOTES.md)
+- [Contributing](CONTRIBUTING.md)
+
+Bug reports, translations, support for additional bank SMS formats and code contributions are welcome. For security vulnerabilities, follow [SECURITY.md](SECURITY.md).
 
 ## License
 
-Released under the **GNU General Public License v3.0**: you can use, study, modify and redistribute it, as long as derived versions stay open source under the same license. Full text in [LICENSE](LICENSE).
+Spese is released under the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full license text.
