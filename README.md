@@ -1,4 +1,4 @@
-# SpeseTracker
+# Spese
 
 An **open source** Android app that keeps track of your card and cash spending, designed to work **on your phone only: no account, no cloud**.
 
