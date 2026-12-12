@@ -1,10 +1,28 @@
-# Spese
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Spese logo" width="128">
+</p>
+
+<h1 align="center">Spese</h1>
+
+<p align="center">
+  Privacy-first expense tracking from bank SMS — fully offline, no account, no ads.
+</p>
+
+<p align="center">
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/porco-cheche/Spese" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/platform-Android%208.0%2B-green" alt="Platform: Android 8.0+">
+</p>
 
 Spese is an open-source Android app that automatically tracks card expenses from bank SMS messages and lets you manage cash spending, budgets and transaction history. It is designed to work locally, without an account, advertising or a cloud backend.
 
 **Current version: 1.0.0** — [Download from GitHub Releases](../../releases).
 
-<!-- Add current screenshots here when available. -->
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Spese home screen" width="220">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Spese transactions" width="220">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Spese statistics" width="220">
+</p>
 
 ## Features
 
