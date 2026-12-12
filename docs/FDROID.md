@@ -10,7 +10,7 @@ dai rischi di prodotto.
 F-Droid non è uno store dove carichi un APK già pronto. Il modello è:
 
 1. Il codice sorgente sta in un repository pubblico (il nostro GitHub va bene)
-   con una licenza libera (GPL-3.0 va bene) e solo dipendenze libere.
+   con una licenza libera (GPL-3.0-or-later va bene) e solo dipendenze libere.
 2. Tu proponi una **ricetta di build** nel repository `fdroiddata` su GitLab:
    un file YAML che dice dove prendere i sorgenti, quale commit compilare e
    come. La bozza è in `docs/fdroid/dev.spese.tracker.yml`.
@@ -24,9 +24,7 @@ F-Droid non è uno store dove carichi un APK già pronto. Il modello è:
 I metadati della scheda (nome, descrizioni, icona, screenshot, changelog)
 vengono letti dal nostro repo, dalla cartella
 `fastlane/metadata/android/<lingua>/`. Sono già preparati in inglese e
-italiano; mancano gli screenshot reali e l'icona binaria da aggiungere
-in repo (generata localmente, non caricabile con l'integrazione GitHub
-usata finora).
+italiano, icona inclusa; mancano solo gli screenshot reali.
 
 ## La firma: la cosa più importante da capire
 
@@ -53,17 +51,17 @@ Android accetta un aggiornamento solo se il nuovo APK è firmato con la
   seguito, ma chi ha installato la versione firmata F-Droid resterebbe su
   quella firma: la scelta iniziale pesa.
 
-Per Spese oggi l'unico utente sei tu, quindi il costo pratico è basso in
-entrambi i casi. La decisione è soprattutto di principio e di manutenzione:
-firma F-Droid = zero lavoro a ogni release; riproducibile = stessa firma
-ovunque, ma devi produrre e verificare l'APK firmato a ogni tag.
+**Decisione presa (2026-12-12): firma F-Droid.** Zero lavoro a ogni
+release; gli utenti F-Droid e quelli GitHub restano su firme diverse e
+non possono aggiornare da un canale all'altro senza reinstallare. La
+build riproducibile potrà essere valutata in seguito.
 
 ## Checklist pre-submission
 
 Stato alla 1.0.0:
 
 - [x] Repository pubblico con codice sorgente completo
-- [x] Licenza libera presente (`LICENSE`, GPL-3.0) — vedi ambiguità sotto
+- [x] Licenza libera presente (`LICENSE`); decisione: **GPL-3.0-or-later**
 - [x] Solo dipendenze libere da `google()` e `mavenCentral()`
       (AndroidX/Compose/Room/WorkManager, SQLCipher): niente Firebase,
       niente `google-services.json`, niente blob binari nel repo oltre al
@@ -77,26 +75,24 @@ Stato alla 1.0.0:
 - [ ] **Screenshot reali** con dati finti (istruzioni nelle cartelle
       `phoneScreenshots/`; niente mockup)
 - [x] Bump a **1.0.0 / versionCode 13** fatto; changelog 13.txt confermato
-- [ ] **Storia Git riscritta da zero** in preparazione: albero sorgente pulito 1.0.0 come primo commit, senza riferimenti a versioni precedenti; da pubblicare con force-push o repo nuova prima del tag
-- [ ] **Icona binaria** `icon.png` 512×512 nelle cartelle `images/` EN/IT
-      (generata localmente dal vettore; da aggiungere in repo da
-      Android Studio/Git perché l'integrazione GitHub non carica binari)
-- [ ] **Tag `v1.0.0`** sul commit della release e GitHub Release con APK
-      firmato con la tua chiave + checksum SHA-256
-- [ ] Chiarire la licenza: **GPL-3.0-only o GPL-3.0-or-later** (sotto)
-- [ ] Decidere se pubblicare un'**email di contatto** nella ricetta
-- [ ] Decidere **firma F-Droid o build riproducibile** (sopra)
+- [x] **Storia Git riscritta da zero**: repository ricreata, albero
+      pulito 1.0.0 senza riferimenti a versioni precedenti
+- [x] **Icona binaria** `icon.png` 512×512 nelle cartelle `images/` EN/IT
+- [x] **Tag `v1.0.0`** sul commit `38095cec`, CI verde
+- [ ] GitHub Release con APK firmato con la tua chiave + checksum SHA-256
+- [x] Licenza decisa: **GPL-3.0-or-later**
+- [x] Email pubblica decisa e inserita nella ricetta come `AuthorEmail`
+- [x] **Firma F-Droid** decisa (niente build riproducibile per ora)
 - [ ] Fork di `fdroiddata` su GitLab e merge request
       "New App: dev.spese.tracker" con la ricetta completata
-      (commit hash del tag al posto del placeholder)
 - [ ] Rispondere alle domande dei packager (probabili: permessi SMS,
       SQLCipher, target SDK)
 
 ## Passi esatti, in ordine
 
-1. **Decisioni**: licenza only/or-later, email pubblica sì/no, firma
-   F-Droid o riproducibile. Sicurezza e backup completo sono stati
-   testati sul telefono prima della release.
+1. **Decisioni**: prese il 2026-12-12 — GPL-3.0-or-later, email
+   pubblica in ricetta, firma F-Droid. Sicurezza e backup completo sono
+   stati testati sul telefono prima della release.
 2. **Screenshot** reali con dati finti, EN e IT, nelle cartelle
    `fastlane/metadata/android/*/images/phoneScreenshots/` come `1.png`,
    `2.png`, ... (istruzioni già presenti in quelle cartelle).
@@ -105,12 +101,12 @@ Stato alla 1.0.0:
 4. **Test finale sul telefono**: fatto (conferma del maintainer); resta
    il controllo dell'APK 1.0.0 firmato prima di pubblicare la GitHub
    Release.
-5. **Pubblica la storia riscritta, tag `v1.0.0`**, GitHub Release con APK firmato da te
-   e checksum. Da ora in poi: **un tag per ogni release**, sempre.
+5. **Storia riscritta e tag `v1.0.0`**: fatti, CI verde. Resta la
+   GitHub Release con APK firmato da te e checksum. Da ora in poi:
+   **un tag per ogni release**, sempre.
 6. **Ricetta**: copia `docs/fdroid/dev.spese.tracker.yml` in
-   `metadata/dev.spese.tracker.yml` nel tuo fork di `fdroiddata`,
-   sostituisci il placeholder con l'hash completo del commit taggato,
-   completa licenza/email secondo le decisioni.
+   `metadata/dev.spese.tracker.yml` nel tuo fork di `fdroiddata`;
+   è già completa di licenza, email e hash del commit taggato.
 7. **Merge request** su GitLab intitolata "New App: dev.spese.tracker".
    Se possibile, prima prova la build in locale con `fdroid build` (richiede
    gli strumenti fdroidserver) o almeno verifica che `./gradlew assembleRelease`
@@ -124,14 +120,10 @@ Stato alla 1.0.0:
    ricetta, F-Droid rileva il nuovo tag e propone/aggiorna la build da sola,
    salvo cambi di permessi o di ricetta che richiedono una MR manuale.
 
-## Ambiguità licenza da risolvere
+## Licenza
 
-`LICENSE` contiene il testo GPL-3.0 e il README dice "GNU General Public
-License v3.0", ma nessuno dei due dice **"only"** (solo la 3.0) o
-**"or later"** (3.0 o versioni successive). Nella ricetta ho messo
-`GPL-3.0-only`, l'interpretazione conservativa. Se vuoi "or later", dillo
-esplicitamente nel README e, idealmente, con un header SPDX nei sorgenti.
-È una decisione tua: cambia cosa possono fare gli altri con il codice.
+Decisione del maintainer (2026-12-12): **GPL-3.0-or-later**. Il README
+lo dichiara esplicitamente e la ricetta usa lo stesso valore SPDX.
 
 ## Permessi SMS e AntiFeatures
 
@@ -172,10 +164,9 @@ chi la installa.
   sviluppata e se sarà mantenuta; un repo con storia breve e un solo autore
   non è un rifiuto automatico, ma preparati a rispondere.
 
-I **blocker F-Droid veri**, oggi, sono solo procedurali: manca il tag
-`v1.0.0` da compilare (con hash da inserire nella ricetta), mancano
-screenshot e icona binaria in repo, e vanno prese le decisioni su
-licenza, email e firma. Tutto il resto è già in regola.
+I **blocker F-Droid veri**, oggi, sono solo procedurali: mancano gli
+screenshot reali e la merge request su fdroiddata. Tag, icona, licenza,
+email e firma sono a posto.
 
 ## Note build per la riproducibilità (da valutare, non applicate)
 
