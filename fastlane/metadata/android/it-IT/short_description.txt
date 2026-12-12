@@ -1,0 +1,1 @@
+Traccia spese con carta e contanti dagli SMS bancari, offline e senza account

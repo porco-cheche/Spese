@@ -1,0 +1,1 @@
+First stable release. Spese tracks card expenses from authorized bank SMS and cash spending, completely offline and without an account: budgets, recurring expenses, statistics, widgets, encrypted local storage, Keystore-bound biometric unlock and complete password-encrypted backups with restore from the welcome screen. No INTERNET permission, advertising or tracking.

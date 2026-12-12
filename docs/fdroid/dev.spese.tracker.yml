@@ -1,0 +1,48 @@
+# Draft fdroiddata recipe for Spese.
+# This file does NOT belong in this repository's final layout: copy it to
+# metadata/dev.spese.tracker.yml in a fork of https://gitlab.com/fdroid/fdroiddata
+# when submitting. See docs/FDROID.md for the full procedure.
+#
+# Version bump to 1.0.0 / versionCode 13 is done in the app repository.
+# TODO before submitting:
+# - Replace the commit placeholder with the full commit hash that tag v1.0.0
+#   points to, after merge and tagging (F-Droid builds an exact commit,
+#   not a moving branch).
+# - Confirm the License value (see note below).
+# - Optionally add AuthorEmail if Tommaso wants a public contact address.
+# - Name, Summary, Description, icon, screenshots and changelogs are read from
+#   fastlane/metadata/android/ in the app repository, so they are not
+#   duplicated here.
+
+Categories:
+  - Money
+# LICENSE contains the GPL-3.0 text and README says "GNU General Public
+# License v3.0", but neither says "only" or "or later". GPL-3.0-only is the
+# conservative default; switch to GPL-3.0-or-later only if that is the intent,
+# and make README/LICENSE headers say so explicitly.
+License: GPL-3.0-only
+AuthorName: porco-cheche
+# AuthorEmail: TODO (optional, only if a public address is wanted)
+SourceCode: https://github.com/porco-cheche/Spese
+IssueTracker: https://github.com/porco-cheche/Spese/issues
+Changelog: https://github.com/porco-cheche/Spese/blob/main/CHANGELOG.md
+
+RepoType: git
+Repo: https://github.com/porco-cheche/Spese.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 13
+    commit: TODO_FULL_COMMIT_HASH_OF_TAG_v1.0.0
+    subdir: app
+    gradle:
+      - yes
+
+# No AntiFeatures: the app declares no INTERNET permission, has no ads,
+# tracking, non-free dependencies or non-free network services. The SMS
+# permissions (READ_SMS, RECEIVE_SMS) are core functionality, restricted to
+# user-authorized senders, and are explained in the store description; they
+# are not an anti-feature, but expect packagers to ask about them.
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
