@@ -51,15 +51,16 @@ there (see [FDROID.md](FDROID.md)).
   other banks and formats may need parser work. English EUR support is
   experimental.
 - No independent security audit. CSV/XLSX exports are plaintext.
-- F-Droid blockers are procedural: real screenshots with fake data, the
-  binary `icon.png` in the metadata folders, license/email/signing
-  decisions, and the tagged commit hash in the fdroiddata recipe.
+- F-Droid submission remains procedural: real screenshots with fake data
+  and the fdroiddata merge request. License (GPL-3.0-or-later), public
+  contact email and F-Droid signing are decided; the metadata icon is in
+  the repository and the recipe points at the tagged commit.
 
 ## Publication steps
 
-1. Tag the release commit `v1.0.0`.
+1. Tag `v1.0.0` is published on commit
+   `38095cec0ac132f27539675e099eb464f73e1236`; CI is green.
 2. Publish a GitHub Release from the tag with the release-signed APK
    (signed by the maintainer) and its SHA-256 checksum.
-3. Complete the F-Droid decisions and assets, insert the tagged commit
-   hash into the fdroiddata recipe, and open the
+3. Add real screenshots with fake data, then open the
    "New App: dev.spese.tracker" merge request on GitLab.
