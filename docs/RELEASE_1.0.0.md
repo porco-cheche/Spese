@@ -1,8 +1,10 @@
 # Spese 1.0.0 — release notes
 
 `versionCode 13`, `versionName 1.0.0`, released 2026-12-12. First public
-release. F-Droid submission is in preparation; the app is not yet listed
-there (see [FDROID.md](FDROID.md)).
+release. The F-Droid submission merge request
+[!61948](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61948)
+is open with green fdroiddata CI; the app is not yet listed there
+(see [FDROID.md](FDROID.md)).
 
 ## Highlights
 
@@ -51,16 +53,18 @@ there (see [FDROID.md](FDROID.md)).
   other banks and formats may need parser work. English EUR support is
   experimental.
 - No independent security audit. CSV/XLSX exports are plaintext.
-- F-Droid submission remains procedural: real screenshots with fake data
-  and the fdroiddata merge request. License (GPL-3.0-or-later), public
-  contact email and F-Droid signing are decided; the metadata icon is in
-  the repository and the recipe points at the tagged commit.
+- F-Droid submission is under packager review (fdroiddata MR !61948,
+  green CI). License (GPL-3.0-or-later), public contact email and
+  F-Droid signing are decided; screenshots with demo data, the metadata
+  icon and the recipe pointing at the tagged commit are in place.
 
 ## Publication steps
 
 1. Tag `v1.0.0` is published on commit
-   `38095cec0ac132f27539675e099eb464f73e1236`; CI is green.
+   `1f74287fcd93ce20cba5c4d311e7c4810ba80315` (includes the F-Droid
+   screenshots); CI is green.
 2. Publish a GitHub Release from the tag with the release-signed APK
    (signed by the maintainer) and its SHA-256 checksum.
-3. Add real screenshots with fake data, then open the
-   "New App: dev.spese.tracker" merge request on GitLab.
+3. Screenshots with demo data are committed and the fdroiddata merge
+   request [!61948](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61948)
+   is open; answer packager questions until it is merged and published.

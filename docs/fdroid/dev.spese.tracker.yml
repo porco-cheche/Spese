@@ -1,17 +1,15 @@
-# Draft fdroiddata recipe for Spese.
-# This file does NOT belong in this repository's final layout: copy it to
-# metadata/dev.spese.tracker.yml in a fork of https://gitlab.com/fdroid/fdroiddata
-# when submitting. See docs/FDROID.md for the full procedure.
-#
+# fdroiddata recipe for Spese, as submitted in
+# https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61948
+# (metadata/dev.spese.tracker.yml in the fdroiddata repository).
 # Decisions (2026-12-12): license GPL-3.0-or-later, public AuthorEmail,
 # F-Droid signing (no reproducible build for now). Tag v1.0.0 points to
-# commit 38095cec0ac132f27539675e099eb464f73e1236; CI green.
+# commit 1f74287fcd93ce20cba5c4d311e7c4810ba80315; fdroiddata CI green.
 # Name, Summary, Description, icon, screenshots and changelogs are read from
 # fastlane/metadata/android/ in the app repository, so they are not
 # duplicated here.
 
 Categories:
-  - Money
+  - Finance Manager
 License: GPL-3.0-or-later
 AuthorName: porco-cheche
 AuthorEmail: deathmatrix666@proton.me
@@ -19,25 +17,29 @@ SourceCode: https://github.com/porco-cheche/Spese
 IssueTracker: https://github.com/porco-cheche/Spese/issues
 Changelog: https://github.com/porco-cheche/Spese/blob/main/CHANGELOG.md
 
+AutoName: Spese
+
 RepoType: git
 Repo: https://github.com/porco-cheche/Spese.git
 
 Builds:
   - versionName: 1.0.0
     versionCode: 13
-    commit: 38095cec0ac132f27539675e099eb464f73e1236
+    commit: 1f74287fcd93ce20cba5c4d311e7c4810ba80315
     subdir: app
     gradle:
       - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 13
 
 # No AntiFeatures: the app declares no INTERNET permission, has no ads,
 # tracking, non-free dependencies or non-free network services. The SMS
 # permissions (READ_SMS, RECEIVE_SMS) are core functionality, restricted to
 # user-authorized senders, and are explained in the store description; they
 # are not an anti-feature, but expect packagers to ask about them.
-
-AutoUpdateMode: Version v%v
-UpdateCheckMode: Tags
-
+#
 # Signing: F-Droid signs with its own key. The GitHub Release APK is signed
 # with the maintainer key; the two channels cannot update over each other.
