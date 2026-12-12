@@ -47,5 +47,5 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     // Real org.json on the JVM so backup encode/decode can be unit-tested.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
 }
